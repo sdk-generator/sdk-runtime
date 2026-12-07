@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Extract shared fields and validation into `Model`, keeping existing DTO behavior. Add `Param`, `QueryParams`, `Headers`, `CookieParams`, `FormBody`, `Omitted` and `ApiClient::executeInputs()` for separate operation inputs. Existing SDK execution methods remain available.
+- Add an optional unambiguous object-tag `AnyOf::MAP` index with fallback to the normal selector.
+
 - `DTO::assignMember()` and `DTO::assigning()` move from internal to the generator contract (`docs/PUBLIC_API.md`, tier 2): every generated model calls them, so they now stay unchanged within a major version, and they are no longer tagged `@internal`. PHPStan 2.4 with bleedingEdge reported each of those calls in a generated SDK as a call to an internal member of another package. No code change.
 - Tested on PHP 8.6.0 (742 tests, no deprecations); CI runs PHP 8.4, 8.5 and 8.6.
 

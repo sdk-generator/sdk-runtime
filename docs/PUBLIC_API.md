@@ -22,6 +22,8 @@ Application code and generated SDKs may rely on these classes: constructors, pub
 
 **Models and collections** (extension points for generated code)
 
+- `Model` owns common fields and validation. `DTO` adds JSON hydration and JSON interfaces. `Param`, `QueryParams`, `Headers` and `CookieParams` expose initialized wire parameters through `toArray()`. `QueryParams` and `FormBody` also stringify through the existing serializers using generated metadata. `FormBody` accepts named fields. `Omitted` provides `Omitted::Value`, which distinguishes an omitted argument from explicit null.
+
 - `DTO`, `Request`, `Response`: construction from JSON, validation, serialization and additional properties; protected constants `VALIDATION`, `MODEL_VALIDATION`.
 - `TypedArray`: constants `ITEM_VALIDATION`, `COLLECTION_VALIDATION`.
 - `Map`: constants `VALUE_TYPE`, `VALUE_NULLABLE`, `VALUE_VALIDATION`, `MAP_VALIDATION`.
@@ -55,6 +57,7 @@ Generated SDKs describe each operation as an array that `Operation::fromArray()`
 
 This contract covers helpers called by `sdk-generator` at build time and by generated SDKs at runtime. They are frozen within a major version for the generator and generated SDKs of the same major. Build-time helpers retain `@internal` to discourage application use. Helpers called by generated SDKs omit that tag so static analysis can validate cross-package calls.
 
+- `ApiClient::executeInputs()` accepts separate operation inputs while reusing the existing transport and serializers.
 - `Operation::allowsResponseBody()` and `Operation::DEFAULTS`
 - `ServerUrl::normalize()`
 - `CookieHeader::pair()`

@@ -58,7 +58,7 @@ final class ParameterValues
     public static function objectFields(mixed $value, string $name, bool $deep = true): array
     {
         self::assertObjectKey($name, $deep);
-        if ($value instanceof DTO) {
+        if ($value instanceof Model) {
             $value = $value->jsonSerializeForRequest();
         }
         if ($value instanceof Map) {

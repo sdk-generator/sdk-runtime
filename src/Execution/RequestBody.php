@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime\Execution;
 
-use SDKGenerator\Runtime\DTO;
+use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\FormSerializer;
 use SDKGenerator\Runtime\Hydrator;
 use SDKGenerator\Runtime\MediaType;
@@ -63,8 +63,8 @@ final class RequestBody
     private static function checkedBody(Operation $spec, string $kind, mixed $body, bool $bodyPresent): mixed
     {
         if ($spec->requestBody === null) {
-            if ($bodyPresent && !$body instanceof DTO) {
-                throw new \UnexpectedValueException('Legacy operation body must be a DTO.');
+            if ($bodyPresent && !$body instanceof Model) {
+                throw new \UnexpectedValueException('Legacy operation body must be a Model.');
             }
             return $body;
         }
@@ -99,7 +99,7 @@ final class RequestBody
         if ($kind === 'json') {
             return [json_encode(Serializer::value($body, 'request'), JSON_THROW_ON_ERROR), $contentType];
         }
-        if (!$body instanceof DTO) { throw new \UnexpectedValueException('Form body must be a DTO.'); }
+        if (!$body instanceof Model) { throw new \UnexpectedValueException('Form body must be a Model.'); }
         if ($kind === 'multipart') {
             $multipart = MultipartSerializer::encode($body, $spec->bodyParts);
             return [$multipart, $contentType . '; boundary=' . $multipart->getBoundary()];

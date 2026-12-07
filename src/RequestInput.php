@@ -15,9 +15,9 @@ final readonly class RequestInput
     public bool $bodyPresent;
 
     /**
-     * @param array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $path
-     * @param array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $query
-     * @param array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $headers
+     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $path
+     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $query
+     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $headers
      */
     public function __construct(
         public array $path = [],

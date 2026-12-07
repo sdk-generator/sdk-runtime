@@ -11,7 +11,7 @@ namespace SDKGenerator\Runtime;
 final class FormSerializer
 {
     /** @param array<string,'multi'|'csv'|'ssv'|'tsv'|'pipes'|'form-object'|'form-object-explode'|'deepObject'|'nested'> $formats */
-    public static function encode(DTO $body, array $formats = []): string
+    public static function encode(Model $body, array $formats = []): string
     {
         foreach ($formats as $format) {
             self::assertFormat($format);
@@ -23,7 +23,7 @@ final class FormSerializer
                 : ($value instanceof \stdClass && in_array($formats[$name] ?? null, ['form-object', 'form-object-explode', 'deepObject'], true)
                     ? $value : self::field($value));
         }
-        /** @var array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $fields A `nested` field is any JSON value, which the query serializer reads as such. */
+        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $fields A `nested` field is any JSON value, which the query serializer reads as such. */
         return QuerySerializer::encode($fields, $formats, PHP_QUERY_RFC1738);
     }
 

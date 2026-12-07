@@ -22,7 +22,7 @@ final class Serializer
             }
             throw new \UnexpectedValueException('Uploaded files require multipart serialization.');
         }
-        if ($value instanceof DTO) {
+        if ($value instanceof Model) {
             $effective = $mode === 'neutral'
                 ? ($value instanceof Request ? 'request' : ($value instanceof Response ? 'response' : 'neutral'))
                 : $mode;
