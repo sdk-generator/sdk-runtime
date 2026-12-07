@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `DTO::assignMember()` and `DTO::assigning()` move from internal to the generator contract (`docs/PUBLIC_API.md`, tier 2): every generated model calls them, so they now stay unchanged within a major version, and they are no longer tagged `@internal`. PHPStan 2.4 with bleedingEdge reported each of those calls in a generated SDK as a call to an internal member of another package. No code change.
+- Tested on PHP 8.6.0 (742 tests, no deprecations); CI runs PHP 8.4, 8.5 and 8.6.
+
 ## [2.0.0] — 2026-12-04
 
 - **Breaking: new namespace `SDKGenerator\Runtime`** (it was `Dmorenof\SdkRuntime`). Every class keeps its name and its place under the namespace (`Dmorenof\SdkRuntime\Transport\RetryPolicy` is now `SDKGenerator\Runtime\Transport\RetryPolicy`); nothing else changes: same behavior, same signatures, same package name (`sdk-generator/sdk-runtime`). There is no alias for the old namespace. To migrate, replace `Dmorenof\SdkRuntime\` with `SDKGenerator\Runtime\` in your code and update the generated SDKs to their versions that require `^2.0.0` (or regenerate with sdk-generator 2.0.0); see [docs/MIGRATING.md](docs/MIGRATING.md). Released as a major version so that `^1.x` constraints never receive the rename on `composer update`.

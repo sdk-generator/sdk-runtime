@@ -61,6 +61,8 @@ class SDKGenerator\Runtime\DTO implements JsonSerializable, Stringable
     const protected VALIDATION
     const protected WIRE_PROPERTY_MAP
     const protected WRITE_ONLY_FIELDS
+    method protected assignMember(string $name, mixed $value): void
+    method protected final assigning(string $field, mixed $value): void
     method public __construct(?object $json = NULL)
     method public __toString(): string
     method public additionalProperties(): array

@@ -60,6 +60,7 @@ Generated SDKs describe each operation as an array that `Operation::fromArray()`
 - `CookieHeader::pair()`
 - `Constraints::compileSchema()` and `Constraints::validate()`
 - `FormatValidator::check()` and `FormatValidator::asserted()` (see [FORMATS.md](FORMATS.md))
+- `DTO::assignMember()` and `DTO::assigning()`, which every generated model calls. They are not tagged `@internal`, because code outside the runtime (the generated SDK) calls them and static analysis (PHPStan) reports a call to an `@internal` member from another package.
 
 ## Tier 3: internal
 

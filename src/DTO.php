@@ -66,7 +66,8 @@ class DTO implements \JsonSerializable, \Stringable
      * A generated model overrides this with a `match` that converts the common cases inline, and hands every other
      * member to `parent::assignMember()`, which handles whatever the model declares.
      *
-     * @internal Used by generated models; not covered by the backward-compatibility promise.
+     * Generator contract (docs/PUBLIC_API.md, tier 2): generated models call it, so it stays within a major version.
+     * Applications do not call it.
      */
     protected function assignMember(string $name, mixed $value): void
     {
@@ -336,7 +337,8 @@ class DTO implements \JsonSerializable, \Stringable
      * Checks one value against the rules of its property. The `set` hook of a property that has rules calls it
      * (generated models, PHP 8.4), so a value is checked once, when it is assigned or hydrated.
      *
-     * @internal Used by generated models; not covered by the backward-compatibility promise.
+     * Generator contract (docs/PUBLIC_API.md, tier 2): generated models call it, so it stays within a major version.
+     * Applications do not call it.
      */
     final protected function assigning(string $field, mixed $value): void
     {
