@@ -53,7 +53,7 @@ Generated SDKs describe each operation as an array that `Operation::fromArray()`
 
 ## Tier 2: generator contract
 
-`sdk-generator` calls a few runtime helpers at build time. They are tagged `@internal` because applications must not use them, but they are frozen within a major version for the generator of the same major:
+This contract covers helpers called by `sdk-generator` at build time and by generated SDKs at runtime. They are frozen within a major version for the generator and generated SDKs of the same major. Build-time helpers retain `@internal` to discourage application use. Helpers called by generated SDKs omit that tag so static analysis can validate cross-package calls.
 
 - `Operation::allowsResponseBody()` and `Operation::DEFAULTS`
 - `ServerUrl::normalize()`
@@ -64,7 +64,7 @@ Generated SDKs describe each operation as an array that `Operation::fromArray()`
 
 ## Tier 3: internal
 
-Everything tagged `@internal` is an implementation detail and may change or disappear in any release: `Hydrator`, `JsonHydrator`, `Serializer`, `SchemaValidator`, `QuerySerializer`, `ParameterStyles`, `ParameterValues`, `FormSerializer`, `MultipartSerializer`, `AdditionalPropertyStore`, everything in `Execution\*` (`RequestBuilder`, `ResponseDecoder`, `ServerSelection`…), `Discriminator`, `MediaType`, `SecurityApplier`, `AppliedSecurity`, `Pkce`, `OAuth2TokenEndpoint`, `CachedTokenProvider`, `StreamDecoder`, `FormatValidator` (generator contract, see above), plus individual members tagged `@internal` inside stable classes. Private members are never API.
+Except for the tier 2 generator contract above, everything tagged `@internal` is an implementation detail and may change or disappear in any release: `Hydrator`, `JsonHydrator`, `Serializer`, `SchemaValidator`, `QuerySerializer`, `ParameterStyles`, `ParameterValues`, `FormSerializer`, `MultipartSerializer`, `AdditionalPropertyStore`, everything in `Execution\*` (`RequestBuilder`, `ResponseDecoder`, `ServerSelection`…), `Discriminator`, `MediaType`, `SecurityApplier`, `AppliedSecurity`, `Pkce`, `OAuth2TokenEndpoint`, `CachedTokenProvider`, `StreamDecoder`, `FormatValidator` (generator contract, see above), plus individual members tagged `@internal` inside stable classes. Private members are never API.
 
 ## What counts as a breaking change
 
