@@ -12,6 +12,9 @@ class AnyOf implements \JsonSerializable
     /** @var list<string> Class names, enum names or the scalar kinds 'string', 'int', 'float', 'bool', 'null'. */
     protected const array TYPES = [];
 
+    /** @var array<string, array<string, array<string, string>>> Unambiguous object tags computed by the generator. */
+    protected const array MAP = [];
+
     /** @var list<array<string, mixed>> Original branch descriptors, independent of PHP types. */
     protected const array BRANCH_SCHEMAS = [];
     /** @var array<string, array<string, mixed>> */
@@ -73,6 +76,19 @@ class AnyOf implements \JsonSerializable
         return new static($original, $matches);
     }
 
+    /** A known tag narrows candidates. Missing and unknown tags use the normal selector. */
+    private static function mappedType(mixed $value): ?string
+    {
+        if (!$value instanceof \stdClass) { return null; }
+        foreach (static::MAP['object'] ?? [] as $property => $mapping) {
+            $tag = $value->{$property} ?? null;
+            if (is_string($tag) && isset($mapping[$tag]) && in_array($mapping[$tag], static::TYPES, true)) {
+                return $mapping[$tag];
+            }
+        }
+        return null;
+    }
+
     /**
      * The branch a value belongs to, without walking any schema: the declared discriminator when the value carries a
      * known tag, otherwise each branch whose marks (JSON type, required members, fixed values) the value carries and
@@ -93,7 +109,9 @@ class AnyOf implements \JsonSerializable
         $matches = [];
         $failures = [];
         $fits = [];
+        $mapped = self::mappedType($original);
         foreach (static::SELECTOR as $index => $signature) {
+            if ($mapped !== null && static::TYPES[$index] !== $mapped) { continue; }
             if (!self::carries($original, $signature, 'neutral')) {
                 continue;
             }

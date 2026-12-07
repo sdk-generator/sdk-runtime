@@ -92,3 +92,5 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 | 2026-11-24 | Publicadas TypedArray 1.3.1, runtime 1.12.0/1.12.1, generador 1.14.0, casafari-sdk 0.7.0 y redsys-sdk 0.1.0. Se anotan todos los pendientes del proyecto. | PR #35, #37, #39 |
 | 2026-11-25 | Limpieza de ramas y PR de los tres repos principales; el PR #39 (1.12.2) se integra en la 1.13.0. | Limpieza |
 | 2026-12-04 | Cabecera al día con la 2.0.0; fuera lo ya hecho (rama por defecto de redsys-sdk es `main`; `ci/verify-published.php` pasó en la release 2.0.0 del generador); weather.gov, arreglado a medias. | Recopilación de pendientes |
+
+- Separate operation inputs: coordinate the runtime 2.1 release with the generator’s `--separate-inputs` mode after paired validation.

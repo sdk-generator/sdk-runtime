@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace SDKGenerator\Runtime\Execution;
 
 use SDKGenerator\Runtime\CookieHeader;
-use SDKGenerator\Runtime\DTO;
+use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\Map;
 use SDKGenerator\Runtime\Operation;
 use SDKGenerator\Runtime\QuerySerializer;
@@ -20,7 +20,7 @@ use SDKGenerator\Runtime\TypedArray;
 final class RequestParameters
 {
     /**
-     * @return array{path: string, query: array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass>, headers: array<string, string>}
+     * @return array{path: string, query: array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass>, headers: array<string, string>}
      */
     public static function prepare(Operation $spec, RequestInput $input): array
     {
@@ -42,7 +42,7 @@ final class RequestParameters
         ];
     }
 
-    /** @param array<string,scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $pathParameters */
+    /** @param array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $pathParameters */
     private static function expandPath(Operation $spec, array $pathParameters): string
     {
         $path = $spec->path;
@@ -90,9 +90,9 @@ final class RequestParameters
     }
 
     /**
-     * @param array<string,scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $parameters
+     * @param array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $parameters
      * @param array<array-key,'application/json'|'text/plain'> $formats
-     * @return array<string,scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null>
+     * @return array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null>
      */
     private static function contentParameters(array $parameters, array $formats, bool $header = false): array
     {
@@ -105,7 +105,7 @@ final class RequestParameters
     }
 
     /**
-     * @param array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $values
+     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $values
      * @param array<array-key,'csv'|'ssv'|'tsv'|'pipes'|'object'|'object-explode'> $formats
      * @return array<string, string> Parameters that carry a value, as they appear on the wire.
      */
@@ -140,10 +140,10 @@ final class RequestParameters
     /**
      * Folds cookie parameters into the Cookie header, next to any Cookie header the caller already set.
      *
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null> $headers
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null> $cookies
+     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $headers
+     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $cookies
      * @param array<array-key,mixed> $content Cookie names declared as raw text content.
-     * @return array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null>
+     * @return array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>
      */
     public static function withCookies(array $headers, array $cookies, array $content): array
     {

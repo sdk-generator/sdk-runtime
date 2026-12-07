@@ -11,20 +11,20 @@ namespace SDKGenerator\Runtime;
  */
 final class AdditionalPropertyStore
 {
-    /** @var ?\WeakMap<DTO, array<string, mixed>> */
+    /** @var ?\WeakMap<Model, array<string, mixed>> */
     private static ?\WeakMap $values = null;
 
     /** @return array<string, mixed> */
-    public static function all(DTO $dto): array
+    public static function all(Model $dto): array
     {
         return self::$values[$dto] ?? [];
     }
 
-    public static function put(DTO $dto, string $name, mixed $value): void
+    public static function put(Model $dto, string $name, mixed $value): void
     {
         $values = self::all($dto);
         $values[$name] = $value;
-        /** @var \WeakMap<DTO, array<string, mixed>> $map */
+        /** @var \WeakMap<Model, array<string, mixed>> $map */
         $map = self::$values ?? new \WeakMap();
         $map[$dto] = $values;
         self::$values = $map;

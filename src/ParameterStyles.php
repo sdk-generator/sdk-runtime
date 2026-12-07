@@ -20,7 +20,7 @@ final class ParameterStyles
         }
         if ($media !== 'application/json') { throw new \InvalidArgumentException('Unsupported parameter media type.'); }
         if ($value === null || (!is_scalar($value) && !is_array($value)
-            && !$value instanceof DTO && !$value instanceof Map && !$value instanceof TypedArray)) {
+            && !$value instanceof Model && !$value instanceof Map && !$value instanceof TypedArray)) {
             throw new \UnexpectedValueException('JSON parameters require typed models, collections or non-null scalar values.');
         }
         $json = json_encode(Serializer::value($value, 'request'), JSON_THROW_ON_ERROR);
@@ -33,7 +33,7 @@ final class ParameterStyles
         return self::simple($value, $name, 'csv', $header);
     }
 
-    /** Existing metadata keeps csv; object forms use the same flat DTO/Map extraction. */
+    /** Existing metadata keeps csv; object forms use the same flat Model/Map extraction. */
     public static function simple(mixed $value, string $name, string $format, bool $header = false): string
     {
         if (in_array($format, ['csv', 'ssv', 'tsv', 'pipes'], true)) {

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime\Execution;
 
-use SDKGenerator\Runtime\DTO;
+use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\Map;
 use SDKGenerator\Runtime\Operation;
 use SDKGenerator\Runtime\RequestInput;
@@ -17,13 +17,13 @@ use SDKGenerator\Runtime\TypedArray;
 final class InputBuilder
 {
     /**
-     * @param array<string, scalar|\BackedEnum|list<scalar>|DTO|Map|TypedArray|\stdClass|null>|DTO $path Path values by name (an enum case stands for its value), or a parameter object that declares them.
-     * @param ?DTO $parameters Object holding the query, header, cookie and (optionally) body values.
+     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray|\stdClass|null>|Model $path Path values by name (an enum case stands for its value), or a parameter object that declares them.
+     * @param ?Model $parameters Object holding the query, header, cookie and (optionally) body values.
      */
-    public static function build(Operation $spec, array|DTO $path, ?DTO $parameters, mixed $body, bool $bodyPresent): RequestInput
+    public static function build(Operation $spec, array|Model $path, ?Model $parameters, mixed $body, bool $bodyPresent): RequestInput
     {
-        /** @var array<string, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $pathValues */
-        $pathValues = $path instanceof DTO ? self::operationFields($path)['path'] : array_map(self::plain(...), $path);
+        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $pathValues */
+        $pathValues = $path instanceof Model ? self::operationFields($path)['path'] : array_map(self::plain(...), $path);
         $query = [];
         $headers = [];
         if ($parameters !== null) {
@@ -41,17 +41,17 @@ final class InputBuilder
 
     /**
      * Transfer only initialized properties, preserving OpenAPI wire names.
-     * Shared runtime DTO validation checks required and nested fields.
+     * Shared runtime Model validation checks required and nested fields.
      *
      * @return array{
-     *   path:array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null>,
-     *   query:array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null>,
-     *   header:array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null>,
-     *   cookie:array<string,bool|float|int|string|list<bool|float|int|string>|DTO|Map|TypedArray|null>,
+     *   path:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
+     *   query:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
+     *   header:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
+     *   cookie:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
      *   body:mixed, bodyPresent:bool
      * }
      */
-    private static function operationFields(DTO $dto): array
+    public static function operationFields(Model $dto): array
     {
         $values = $dto->initializedProperties();
         $bodyValue = $values['body'] ?? null;
@@ -69,7 +69,7 @@ final class InputBuilder
             foreach ($properties as $wireName => $property) {
                 if (!array_key_exists($property, $values)) { continue; }
                 $value = self::plain($values[$property]);
-                if ($value instanceof DTO || $value instanceof Map || $value instanceof TypedArray) {
+                if ($value instanceof Model || $value instanceof Map || $value instanceof TypedArray) {
                     if ($location === 'cookie') { throw new \UnexpectedValueException('Structured cookie parameters are unsupported.'); }
                 } elseif (is_array($value)) {
                     if ($location === 'cookie' || !array_is_list($value)) {

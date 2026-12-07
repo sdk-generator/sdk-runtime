@@ -13,7 +13,7 @@ use GuzzleHttp\Psr7\Query;
 final class QuerySerializer
 {
     /**
-     * @param array<array-key, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $parameters
+     * @param array<array-key, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $parameters
      * @param array<array-key, 'multi'|'csv'|'ssv'|'tsv'|'pipes'|'deepObject'|'nested'|'form-object'|'form-object-explode'> $formats
      * @param array<string, true> $reserved Names whose data uses reserved expansion.
      * @param \Closure(string): string $encode
@@ -26,7 +26,7 @@ final class QuerySerializer
     ) {}
 
     /**
-     * @param array<array-key, scalar|list<scalar>|DTO|Map|TypedArray|\stdClass|null> $parameters
+     * @param array<array-key, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $parameters
      * @param array<array-key, 'multi'|'csv'|'ssv'|'tsv'|'pipes'|'deepObject'|'nested'|'form-object'|'form-object-explode'> $formats Query name => normalized wire format.
      * @param list<string> $allowReserved Query names whose data uses reserved expansion.
      */

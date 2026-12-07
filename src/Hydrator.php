@@ -46,7 +46,7 @@ final class Hydrator
     }
 
     /** Hydrate a JSON value into the declared type of a public model property. */
-    public static function hydrateProperty(DTO $model, string $property, mixed $value, string $where): mixed
+    public static function hydrateProperty(Model $model, string $property, mixed $value, string $where): mixed
     {
         $named = self::$namedTypes[$model::class][$property] ?? null;
         if ($named !== null) {
@@ -143,7 +143,7 @@ final class Hydrator
             return self::collection($value, $kind, $where);
         }
         if ($classKind === 'model') {
-            /** @var class-string<DTO> $kind */
+            /** @var class-string<Model> $kind */
             return self::model($value, $kind, $where);
         }
         throw new \UnexpectedValueException("Unsupported nested PHP type $kind at $where.");
@@ -157,7 +157,7 @@ final class Hydrator
             is_subclass_of($kind, Map::class) => 'map',
             is_subclass_of($kind, \BackedEnum::class) => 'enum',
             is_subclass_of($kind, TypedArray::class) => 'collection',
-            is_subclass_of($kind, DTO::class) => 'model',
+            is_subclass_of($kind, Model::class) => 'model',
             default => 'other',
         };
     }
@@ -177,8 +177,8 @@ final class Hydrator
         return $kind::from($value);
     }
 
-    /** @param class-string<DTO> $kind */
-    private static function model(mixed $value, string $kind, string $where): DTO
+    /** @param class-string<Model> $kind */
+    private static function model(mixed $value, string $kind, string $where): Model
     {
         if ($value instanceof $kind) {
             return $value;
@@ -204,7 +204,7 @@ final class Hydrator
      * A model from each JSON object of a list. A generated model calls it once it has seen that every item is an object;
      * a list with anything else is hydrated by the general path, which refuses it.
      *
-     * @template T of DTO
+     * @template T of Model
      * @param array<mixed> $items
      * @param class-string<T> $class
      * @return list<T>

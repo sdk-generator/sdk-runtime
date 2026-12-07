@@ -7,7 +7,7 @@ use GuzzleHttp\Psr7\MultipartStream;
 use Psr\Http\Message\UploadedFileInterface;
 
 /**
- * Adapt validated flat DTO fields to Guzzle's MIME stream without reading file contents.
+ * Adapt validated flat Model fields to Guzzle's MIME stream without reading file contents.
  *
  * @internal Implementation detail: not covered by the backward-compatibility promise (see docs/PUBLIC_API.md).
  */
@@ -16,7 +16,7 @@ final class MultipartSerializer
     /**
      * @param array<string,array{contentType:?string,filename?:string,json?:bool,nested?:bool}> $parts Wire field metadata.
      */
-    public static function encode(DTO $body, array $parts): MultipartStream
+    public static function encode(Model $body, array $parts): MultipartStream
     {
         foreach ($parts as $name => $part) {
             self::assertPart((string) $name, $part);

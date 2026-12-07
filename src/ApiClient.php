@@ -180,6 +180,35 @@ abstract class ApiClient
         return $this->run($spec, InputBuilder::build($spec, $path, $parameters, $body, $body !== null));
     }
 
+    /** Execute separate body, query, header and cookie inputs using the existing serializers.
+     * @param OperationSpec|Operation $operation
+     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray|\stdClass|null>|DTO $path
+     */
+    protected function executeInputs(
+        array|Operation $operation,
+        array|DTO $path = [],
+        mixed $body = Omitted::Value,
+        ?QueryParams $query = null,
+        ?Headers $headers = null,
+        ?CookieParams $cookies = null,
+    ): mixed {
+        $spec = $operation instanceof Operation ? $operation : Operation::fromArray($operation);
+        $input = InputBuilder::build($spec, $path, null, $body === Omitted::Value ? null : $body, $body !== Omitted::Value);
+        if ($body instanceof Model) { $body->validateLevel('request'); }
+        foreach ([$query, $headers, $cookies] as $parameters) {
+            $parameters?->validateLevel('request');
+        }
+        $headerValues = $headers?->toArray() ?? [];
+        if ($cookies !== null) {
+            $headerValues = \SDKGenerator\Runtime\Execution\RequestParameters::withCookies(
+                $headerValues, $cookies->toArray(), $spec->parameterContent['cookie'] ?? [],
+            );
+        }
+        return $this->run($spec, new RequestInput(
+            $input->path, $query?->toArray() ?? [], $headerValues, $input->body, $input->bodyPresent,
+        ));
+    }
+
     /**
      * Same, when the body is the main argument. A body is always present here, even when it is JSON null;
      * to leave an optional body out, call executeArguments() instead.
