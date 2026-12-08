@@ -28,6 +28,8 @@ And less to write: OAuth2 tokens are fetched and renewed for you, models are pla
 
 Where it is **not** better, said plainly: the runtime is paid once, so a single very small API installs more (met.no alone: 2.8 MB against 1.9 MB) and every further API on the same runtime only adds its own, smaller code (the three above together are half of OpenAPI Generator's), the first call in a fresh process of a small API with a small answer is about 1.25× slower (with or without OPcache; with larger answers, or a large API such as Stripe, it is faster), and it needs PHP 8.4. The method and every table are in [Why this runtime](docs/why.md); every benchmark of the project, with its scripts and how to repeat it, is listed in the generator's [Benchmarks](https://github.com/sdk-generator/sdk-generator/blob/main/benchmark/README.md).
 
+Candidate follow-up (2026-12-08): the [paired default/legacy input benchmark](https://github.com/sdk-generator/sdk-generator/pull/124) records 798 runtime samples plus a generation comparison. With the same runtime in both modes, measured PHP peaks differ by at most 2.2% and source-file counts stay the same in the five real APIs. Isolated request preparation costs more: form 11.0 → 12.3 µs, JSON with query/header 13.5 → 16.7 µs, and query/header/cookie 17.5 → 27.3 µs. These are candidate figures with their own environment and raw evidence; the released-version measurements below remain separately dated.
+
 ## In thirty seconds
 
 ```php

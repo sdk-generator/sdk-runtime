@@ -6,6 +6,8 @@ Short answer: yes on all three, with one honest caveat on **speed**: on a real c
 
 State of the first measurement: sdk-runtime 1.1.1, sdk-generator 1.3.0 and typedarray 1.1.0. Later work is recorded in the sections that say so and in the [changelog](../CHANGELOG.md); at the last update: sdk-runtime 1.10.1, sdk-generator 1.10.0, typedarray 1.2.0.
 
+Candidate follow-up (2026-12-08): the [paired default/legacy input benchmark](https://github.com/sdk-generator/sdk-generator/pull/124) records 798 runtime samples plus a generation comparison. With the same runtime in both modes, measured PHP peaks differ by at most 2.2% and source-file counts stay the same in the five real APIs. Isolated request preparation costs more: form 11.0 → 12.3 µs, JSON with query/header 13.5 → 16.7 µs, and query/header/cookie 17.5 → 27.3 µs. These are candidate figures with their own environment and raw evidence; the released-version measurements below remain separately dated.
+
 ## What the audit changed
 
 Running the same scenarios against both tools found weaknesses in ours, which were fixed and released:
