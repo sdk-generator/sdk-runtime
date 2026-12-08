@@ -90,7 +90,7 @@ jobs:
           php generator/bin/generate-sdk.php --skip-unsupported ${{ matrix.generate }} /tmp/api/${{ matrix.file }} /tmp/ours ${{ matrix.namespace }} dmorenof/audit-sdk 2>&1 | tee /tmp/ours.log | grep -v '^Compatibility warning' || true
           composer config --working-dir=/tmp/ours repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
           composer config --working-dir=/tmp/ours minimum-stability dev
-          composer require --working-dir=/tmp/ours "sdk-generator/sdk-runtime:dev-${{ inputs.runtime_ref }} as 1.99.0" --no-update --no-interaction --quiet
+          composer require --working-dir=/tmp/ours "sdk-generator/sdk-runtime:dev-${{ inputs.runtime_ref }} as 2.1.0" --no-update --no-interaction --quiet
           composer install --working-dir=/tmp/ours --no-dev --no-interaction --prefer-dist --no-progress --quiet
           { echo '### Operations left out of ours (not executable by the generator)'; echo; grep '^Skipped' /tmp/ours.log || echo 'none'; echo; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: OpenAPI Generator 7.26.0 from the same contract

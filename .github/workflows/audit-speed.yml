@@ -72,7 +72,7 @@ jobs:
           composer config repositories.generator vcs https://github.com/sdk-generator/sdk-generator
           composer config minimum-stability dev
           composer config prefer-stable false
-          composer require "sdk-generator/sdk-runtime:dev-${GITHUB_REF_NAME} as 1.9.9" "sdk-generator/sdk-generator:dev-${{ inputs.generator_ref }}" --no-interaction --no-progress
+          composer require "sdk-generator/sdk-runtime:dev-${GITHUB_REF_NAME} as 2.1.0" "sdk-generator/sdk-generator:dev-${{ inputs.generator_ref }}" --no-interaction --no-progress
           composer show sdk-generator/sdk-runtime | grep -E '^(name|versions)'
           composer show sdk-generator/sdk-generator | grep -E '^(name|versions)'
           mkdir -p /tmp/audit-out2
