@@ -6,7 +6,7 @@ Everything below was measured on a real contract, not a toy: Casafari's publishe
 
 **Last measured on 2026-12-04** with sdk-runtime 1.16.0 and sdk-generator 1.19.0 (PHP 8.4.28); the runs are linked in [Benchmarks](https://github.com/sdk-generator/sdk-generator/blob/main/benchmark/README.md), which lists every measurement of the project and how to repeat it.
 
-Candidate follow-up (2026-12-08): the [paired default/legacy input benchmark](https://github.com/sdk-generator/sdk-generator/pull/124) records 798 runtime samples plus a generation comparison. With the same runtime in both modes, measured PHP peaks differ by at most 2.2% and source-file counts stay the same in the five real APIs. Isolated request preparation costs more: form 11.0 → 12.3 µs, JSON with query/header 13.5 → 16.7 µs, and query/header/cookie 17.5 → 27.3 µs. These are candidate figures with their own environment and raw evidence; the released-version measurements below remain separately dated.
+Candidate follow-up (2026-12-08): the [original paired benchmark](https://github.com/sdk-generator/sdk-generator/pull/124) retains 798 samples and a generation comparison. The [send-path diagnosis](https://github.com/sdk-generator/sdk-generator/blob/docs/separate-inputs-usage/benchmark/inputs/results/2026-12-08-send-path/REPORT.md) traces most of the isolated regression to unintended model revalidation during requests. Removing those calls restores form preparation to legacy cost; JSON/query/header and query/header/cookie remain +12.7% and +13.6% in the controlled follow-up. Validation stays in model construction and property assignment. Released-version measurements below remain separately dated.
 
 ## What it costs you
 

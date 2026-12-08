@@ -209,7 +209,7 @@ abstract class Model
     }
 
     /**
-     * Checks this model and nothing below it: the one check an operation input gets when a request is sent.
+     * Checks this model and nothing below it during construction. Sending a model only serializes its values.
      *
      * @internal Used by the runtime itself; not covered by the backward-compatibility promise.
      */

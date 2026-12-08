@@ -194,10 +194,6 @@ abstract class ApiClient
     ): mixed {
         $spec = $operation instanceof Operation ? $operation : Operation::fromArray($operation);
         $input = InputBuilder::build($spec, $path, null, $body === Omitted::Value ? null : $body, $body !== Omitted::Value);
-        if ($body instanceof Model) { $body->validateLevel('request'); }
-        foreach ([$query, $headers, $cookies] as $parameters) {
-            $parameters?->validateLevel('request');
-        }
         $headerValues = $headers?->toArray() ?? [];
         if ($cookies !== null) {
             $headerValues = \SDKGenerator\Runtime\Execution\RequestParameters::withCookies(
