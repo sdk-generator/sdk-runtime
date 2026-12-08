@@ -11,7 +11,7 @@ abstract class Headers extends Param implements \Stringable
     /** @var array<array-key,'application/json'|'text/plain'> */
     protected const array CONTENT = [];
 
-    /** @return array<string,string> */
+    /** @return array<array-key,string> */
     public function toArray(): array
     {
         return self::serializeValues(parent::toArray(), static::SERIALIZATION, static::CONTENT);
@@ -25,11 +25,11 @@ abstract class Headers extends Param implements \Stringable
     }
 
     /**
-     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $values
+     * @param array<array-key,mixed> $values
      * @param array<array-key,'csv'|'ssv'|'tsv'|'pipes'|'object'|'object-explode'> $formats
      * @param array<array-key,'application/json'|'text/plain'> $content
      * @internal Shared with legacy operation inputs.
-     * @return array<string, string> Parameters that carry a value, as they appear on the wire.
+     * @return array<array-key,string> Parameters that carry a value, as they appear on the wire.
      */
     public static function serializeValues(array $values, array $formats = [], array $content = []): array
     {

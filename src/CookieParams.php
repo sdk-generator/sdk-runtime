@@ -15,7 +15,7 @@ abstract class CookieParams extends Param implements \Stringable
     }
 
     /**
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $cookies
+     * @param array<array-key,mixed> $cookies
      * @param array<array-key,mixed> $content
      * @internal Shared with legacy operation inputs.
      */

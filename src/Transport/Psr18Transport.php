@@ -47,7 +47,7 @@ final class Psr18Transport implements TransportInterface
             && ($options->redirectPolicy === null || $options->redirectPolicy->maxRedirects === 0);
     }
 
-    /** @param array<string, string> $headers */
+    /** @param array<array-key,string> $headers */
     public function send(string $method, string $url, array $headers, string|StreamInterface|null $body): HttpResponse
     {
         return HttpResponse::fromPsr($this->sendResponse(new Request($method, $url, $headers, $body ?? '')));
@@ -79,7 +79,7 @@ final class Psr18Transport implements TransportInterface
             return $response;
         }
         if ($this->options->defaultHeaders !== []) {
-            /** @var array<string, string> $own */
+            /** @var array<array-key,string> $own */
             $own = array_map(static fn (array $values): string => implode(', ', $values), $request->getHeaders());
             $request = new Request($request->getMethod(), $request->getUri(), \SDKGenerator\Runtime\CookieHeader::merge($this->options->defaultHeaders, $own), $request->getBody());
         }

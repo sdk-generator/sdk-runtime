@@ -62,9 +62,7 @@ class SDKGenerator\Runtime\DTO extends SDKGenerator\Runtime\Model implements Jso
     method public __toString(): string
     method public jsonSerialize(): object
     method public static fromValue(object $json): static
-    method public toFormForRequest(array $formats = array ( )): string
     method public toJsonForRequest(): string
-    method public toMultipartForRequest(array $parts): GuzzleHttp\Psr7\MultipartStream
 
 abstract class SDKGenerator\Runtime\FormBody extends SDKGenerator\Runtime\Model implements Stringable
     const protected SERIALIZATION

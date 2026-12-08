@@ -116,4 +116,17 @@ final class InputSerializationTest extends TestCase
         self::assertSame('{"name":"Ana Maria","secret":"token"}', $transport->sent[0]['body']);
         self::assertSame('name=Ana+Maria&secret=token', $transport->sent[1]['body']);
     }
+    public function testNumericHeaderNamesSurviveSecurityMergingAndPsr7(): void
+    {
+        $security = \SDKGenerator\Runtime\Security\SecurityApplier::apply(
+            new SecurityCredentials(['Number' => 'seven', 'Bearer' => 'token']),
+            [['Number' => [], 'Bearer' => []]],
+            ['Number' => ['type' => 'apiKey', 'scheme' => null, 'location' => 'header', 'parameterName' => '7'],
+                'Bearer' => ['type' => 'http', 'scheme' => 'bearer', 'location' => null, 'parameterName' => null]],
+        );
+        $request = new \GuzzleHttp\Psr7\Request('GET', 'https://example.test', $security->headers);
+        self::assertSame('seven', $request->getHeaderLine('7'));
+        self::assertSame('Bearer token', $request->getHeaderLine('Authorization'));
+    }
+
 }

@@ -12,7 +12,7 @@ namespace SDKGenerator\Runtime\Security;
 final readonly class AppliedSecurity
 {
     /**
-     * @param array<string, string> $headers
+     * @param array<array-key,string> $headers
      * @param array<string, string> $query
      * @param list<TokenProviderInterface> $providers
      * @param ClientCertificate|null $certificate The certificate the TLS handshake of the call presents (mutualTLS).

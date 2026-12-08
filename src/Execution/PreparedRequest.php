@@ -14,7 +14,7 @@ final readonly class PreparedRequest
 {
     /**
      * @param \SDKGenerator\Runtime\QueryParams|array<string, scalar|list<scalar>|\SDKGenerator\Runtime\Model|\SDKGenerator\Runtime\Map|\SDKGenerator\Runtime\TypedArray|\stdClass|null> $query
-     * @param array<string, string> $headers
+     * @param array<array-key,string> $headers
      */
     public function __construct(
         public string $path,

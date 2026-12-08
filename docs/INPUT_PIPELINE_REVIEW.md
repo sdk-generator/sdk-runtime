@@ -30,9 +30,9 @@ Ownership correction during review: the hydration loop stays in DTO. Model expos
 
 - ApiClient delegates separate input construction and URL assembly to the existing builders. Typed inputs are kept intact until their own serializer is called; one RequestInput is created.
 - Query, header and cookie types own their output. Param extracts only its declared names, preserving numeric names. The existing codecs remain shared with legacy input arrays.
-- DTOs own request JSON/form/multipart output. FormBody's string conversion is the actual form-send path. Referenced schemas keep one DTO even across different media types.
+- DTOs own request JSON output; operation codecs adapt shared schema fields for form/multipart. FormBody's string conversion is the actual form-send path. Referenced schemas keep one DTO even across different media types.
 - The generator no longer renders a combined class to discard it. It emits location metadata only on the owning input type in separate mode; inline FormBody formats are computed/emitted once. Legacy operation metadata and shared-schema operation encoding remain available where required.
 - Media classification is cached per immutable operation; model validity is never cached or rechecked during sending.
 - Raw construction validation is delegated to Model. DTO retains its hydration loop. The raw JSON Schema check and the post-hydration model check are retained: their representations differ, so this review does not justify deleting either.
 
-Behavioral verification before benchmarks: 750 runtime tests / 2,733 assertions, PHPStan max, the runtime's real HTTP/32 MiB streaming checks, and 831 paired generator tests / 4,913 assertions. Tests invoke the actual send path with serializer overrides, check numeric wire names, content-encoded headers/query/cookies, security precedence and request-direction schema DTO reuse. Full final CI and remeasurement follow on the PRs.
+Behavioral verification before benchmarks: 751 runtime tests / 2,735 assertions, PHPStan max, the runtime's real HTTP/32 MiB streaming checks, and 831 paired generator tests / 4,913 assertions. Tests invoke the actual send path with serializer overrides, check numeric wire names, content-encoded headers/query/cookies, security precedence and request-direction schema DTO reuse. Full final CI and remeasurement follow on the PRs.

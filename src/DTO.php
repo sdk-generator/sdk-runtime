@@ -41,18 +41,6 @@ class DTO extends Model implements \JsonSerializable, \Stringable
         return json_encode($this->jsonSerializeForRequest(), JSON_THROW_ON_ERROR);
     }
 
-    /** @param array<string,'multi'|'csv'|'ssv'|'tsv'|'pipes'|'form-object'|'form-object-explode'|'deepObject'|'nested'> $formats */
-    public function toFormForRequest(array $formats = []): string
-    {
-        return FormSerializer::encode($this, $formats);
-    }
-
-    /** @param array<string,array{contentType:?string,filename?:string,json?:bool,nested?:bool}> $parts */
-    public function toMultipartForRequest(array $parts): \GuzzleHttp\Psr7\MultipartStream
-    {
-        return MultipartSerializer::encode($this, $parts);
-    }
-
     public function __toString(): string
     {
         return json_encode($this, JSON_THROW_ON_ERROR);

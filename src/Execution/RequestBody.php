@@ -103,12 +103,10 @@ final class RequestBody
         }
         if (!$body instanceof Model) { throw new \UnexpectedValueException('Form body must be a Model.'); }
         if ($kind === 'multipart') {
-            $multipart = $body instanceof \SDKGenerator\Runtime\DTO ? $body->toMultipartForRequest($spec->bodyParts)
-                : MultipartSerializer::encode($body, $spec->bodyParts);
+            $multipart = MultipartSerializer::encode($body, $spec->bodyParts);
             return [$multipart, $contentType . '; boundary=' . $multipart->getBoundary()];
         }
         return [$body instanceof \SDKGenerator\Runtime\FormBody ? (string) $body
-            : ($body instanceof \SDKGenerator\Runtime\DTO ? $body->toFormForRequest($spec->bodySerialization)
-                : FormSerializer::encode($body, $spec->bodySerialization)), $contentType];
+            : FormSerializer::encode($body, $spec->bodySerialization), $contentType];
     }
 }

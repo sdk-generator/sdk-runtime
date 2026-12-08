@@ -22,7 +22,7 @@ use SDKGenerator\Runtime\TypedArray;
 final class RequestParameters
 {
     /**
-     * @return array{path: string, query: QueryParams|array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass>, headers: array<string, string>}
+     * @return array{path: string, query: QueryParams|array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass>, headers: array<array-key,string>}
      */
     public static function prepare(Operation $spec, RequestInput $input): array
     {
@@ -142,7 +142,9 @@ final class RequestParameters
                 unset($headers[$name]);
             }
         }
-        return $headers + CookieHeader::merge($cookieHeaders, ['Cookie' => \SDKGenerator\Runtime\CookieParams::serializeValues($cookies, $content)]);
+        $cookie = CookieHeader::merge($cookieHeaders, ['Cookie' => \SDKGenerator\Runtime\CookieParams::serializeValues($cookies, $content)])['Cookie'] ?? null;
+        if ($cookie !== null) { $headers['Cookie'] = $cookie; }
+        return $headers;
     }
 
     private static function stringify(string|int|float|bool|null $value): string

@@ -5,6 +5,6 @@ namespace SDKGenerator\Runtime\Transport;
 
 interface TransportInterface
 {
-    /** @param array<string, string> $headers */
+    /** @param array<array-key,string> $headers */
     public function send(string $method, string $url, array $headers, ?string $body): HttpResponse;
 }

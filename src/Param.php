@@ -6,7 +6,7 @@ namespace SDKGenerator\Runtime;
 /** Fields of one operation location. Uninitialized properties remain absent. */
 abstract class Param extends Model
 {
-    /** @return array<string, bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> Initialized values under their OpenAPI wire names. */
+    /** @return array<array-key,mixed> Initialized values under their OpenAPI wire names. */
     public function toArray(): array
     {
         $values = $this->initializedProperties();
@@ -20,7 +20,6 @@ abstract class Param extends Model
                     : $value);
             }
         }
-        /** @var array<string, bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $parameters Types are declared by generated properties; wire encoding belongs to each input type. */
         return $parameters;
     }
 }
