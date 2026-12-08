@@ -97,3 +97,10 @@ A feature is deprecated with a `@deprecated` tag naming the version and the repl
 
 - `tests/PublicApiTest.php` compares the code with `tests/Fixtures/public-api.txt` and checks that every stable class is named in this document.
 - The snapshot lists members declared in a stable class or inherited from an `@internal` base (such as `CachedTokenProvider`, whose public methods belong to the providers that extend it); protected members of final classes are not listed because nobody can reach them. After an intentional change, regenerate the snapshot with `php ci/api-snapshot.php > tests/Fixtures/public-api.txt`, review the diff, and record the change in the CHANGELOG. A removed or incompatible line means a major version.
+
+
+### Separate input serialization
+
+`RequestInput` accepts either legacy query/header arrays or typed `QueryParams`/`Headers` and an optional `CookieParams`. `ApiClient` delegates input and URL preparation to the existing builders. `QueryParams::__toString()` emits the query string; `toQueryString()` additionally accepts security overrides. `Headers::toArray()` emits the PSR-7 map of string values (`__toString()` is its textual header-block view). `CookieParams::__toString()` emits the Cookie field value; cookie conflict handling remains shared with authentication.
+
+`DTO::toJsonForRequest()` emits JSON bytes with request-direction fields. The neutral `__toString()` behavior is preserved. `toFormForRequest()` and `toMultipartForRequest()` let the same schema DTO travel using operation-specific form or multipart encoding without generating another DTO. `FormBody::__toString()` supplies its form body. These methods reuse the existing codecs and do not validate models. Construction and property assignment keep their automatic checks in `Model`.

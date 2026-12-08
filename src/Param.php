@@ -9,7 +9,18 @@ abstract class Param extends Model
     /** @return array<string, bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> Initialized values under their OpenAPI wire names. */
     public function toArray(): array
     {
-        $fields = \SDKGenerator\Runtime\Execution\InputBuilder::operationFields($this);
-        return array_merge($fields['path'], $fields['query'], $fields['header'], $fields['cookie']);
+        $values = $this->initializedProperties();
+        $parameters = [];
+        foreach (static::OPERATION_FIELDS as $properties) {
+            foreach ($properties as $wireName => $property) {
+                if (!array_key_exists($property, $values)) { continue; }
+                $value = $values[$property];
+                $parameters[$wireName] = $value instanceof \BackedEnum ? $value->value : (is_array($value)
+                    ? array_map(static fn (mixed $item): mixed => $item instanceof \BackedEnum ? $item->value : $item, $value)
+                    : $value);
+            }
+        }
+        /** @var array<string, bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $parameters Types are declared by generated properties; wire encoding belongs to each input type. */
+        return $parameters;
     }
 }

@@ -40,6 +40,23 @@ final class InputBuilder
     }
 
     /**
+     * Keep typed inputs intact until request preparation calls their own serializers.
+     * @param array<string,scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray|\stdClass|null>|Model $path
+     */
+    public static function separate(
+        array|Model $path,
+        mixed $body,
+        ?\SDKGenerator\Runtime\QueryParams $query,
+        ?\SDKGenerator\Runtime\Headers $headers,
+        ?\SDKGenerator\Runtime\CookieParams $cookies,
+    ): RequestInput {
+        /** @var array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $pathValues */
+        $pathValues = $path instanceof Model ? self::operationFields($path)['path'] : array_map(self::plain(...), $path);
+        $present = $body !== \SDKGenerator\Runtime\Omitted::Value;
+        return new RequestInput($pathValues, $query ?? [], $headers ?? [], $present ? $body : null, $present, $cookies);
+    }
+
+    /**
      * Transfer only initialized properties, preserving OpenAPI wire names.
      * Shared runtime Model validation checks required and nested fields.
      *

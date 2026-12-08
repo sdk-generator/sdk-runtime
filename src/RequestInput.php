@@ -16,15 +16,16 @@ final readonly class RequestInput
 
     /**
      * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $path
-     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $query
-     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $headers
+     * @param QueryParams|array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $query
+     * @param Headers|array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $headers
      */
     public function __construct(
         public array $path = [],
-        public array $query = [],
-        public array $headers = [],
+        public array|QueryParams $query = [],
+        public array|Headers $headers = [],
         public mixed $body = null,
         ?bool $bodyPresent = null,
+        public ?CookieParams $cookies = null,
     ) {
         $this->bodyPresent = $bodyPresent ?? $body !== null;
     }

@@ -22,6 +22,9 @@ final class OperationPlan
 
     public ?string $accept = null;
 
+    /** @var 'json'|'text'|'binary'|'form'|'multipart'|null Media classification is immutable for this operation. */
+    public ?string $bodyKind = null;
+
     /** The metadata of the parameters (content, serialization) is checked on the first call only. */
     public bool $parametersChecked = false;
 

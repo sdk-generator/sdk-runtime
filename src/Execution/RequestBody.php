@@ -12,20 +12,21 @@ use SDKGenerator\Runtime\Operation;
 use SDKGenerator\Runtime\Serializer;
 
 /**
- * The request body: how the operation carries it, whether it matches its contract, and its wire bytes.
+ * Adapts the operation context to the body object's serializer, preserving raw bodies and streams.
  *
  * @internal Implementation detail: not covered by the backward-compatibility promise (see docs/PUBLIC_API.md).
  */
 final class RequestBody
 {
     /**
-     * Checks a body against its contract and serializes it.
+     * Resolves presence and representation, then delegates to the owning type or shared native codec.
      *
      * @return array{string|\Psr\Http\Message\StreamInterface|null, ?string} The bytes and the Content-Type header, or nulls when there is no body.
      */
     public static function prepare(Operation $spec, mixed $body, bool $present): array
     {
-        $kind = self::bodyKind($spec);
+        $plan = OperationPlan::of($spec);
+        $kind = $plan->bodyKind ??= self::bodyKind($spec);
         $body = self::checkedBody($spec, $kind, $body, $present);
         return $present ? self::serializeBody($spec, $kind, $body) : [null, null];
     }
@@ -59,7 +60,7 @@ final class RequestBody
         return $kind;
     }
 
-    /** Validates the body against its declared contract and hydrates it into its declared type. */
+    /** Resolves presence and native input types; an existing model is returned by Hydrator unchanged. */
     private static function checkedBody(Operation $spec, string $kind, mixed $body, bool $bodyPresent): mixed
     {
         if ($spec->requestBody === null) {
@@ -97,13 +98,17 @@ final class RequestBody
             return [$body, $contentType];
         }
         if ($kind === 'json') {
-            return [json_encode(Serializer::value($body, 'request'), JSON_THROW_ON_ERROR), $contentType];
+            return [$body instanceof \SDKGenerator\Runtime\DTO ? $body->toJsonForRequest()
+                : json_encode(Serializer::value($body, 'request'), JSON_THROW_ON_ERROR), $contentType];
         }
         if (!$body instanceof Model) { throw new \UnexpectedValueException('Form body must be a Model.'); }
         if ($kind === 'multipart') {
-            $multipart = MultipartSerializer::encode($body, $spec->bodyParts);
+            $multipart = $body instanceof \SDKGenerator\Runtime\DTO ? $body->toMultipartForRequest($spec->bodyParts)
+                : MultipartSerializer::encode($body, $spec->bodyParts);
             return [$multipart, $contentType . '; boundary=' . $multipart->getBoundary()];
         }
-        return [FormSerializer::encode($body, $spec->bodySerialization), $contentType];
+        return [$body instanceof \SDKGenerator\Runtime\FormBody ? (string) $body
+            : ($body instanceof \SDKGenerator\Runtime\DTO ? $body->toFormForRequest($spec->bodySerialization)
+                : FormSerializer::encode($body, $spec->bodySerialization)), $contentType];
     }
 }
