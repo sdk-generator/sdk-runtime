@@ -7,6 +7,8 @@ use SDKGenerator\Runtime\CookieHeader;
 use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\Map;
 use SDKGenerator\Runtime\Operation;
+use SDKGenerator\Runtime\Headers;
+use SDKGenerator\Runtime\QueryParams;
 use SDKGenerator\Runtime\QuerySerializer;
 use SDKGenerator\Runtime\ParameterStyles;
 use SDKGenerator\Runtime\RequestInput;
@@ -20,7 +22,7 @@ use SDKGenerator\Runtime\TypedArray;
 final class RequestParameters
 {
     /**
-     * @return array{path: string, query: array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass>, headers: array<string, string>}
+     * @return array{path: string, query: QueryParams|array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass>, headers: array<array-key,string>}
      */
     public static function prepare(Operation $spec, RequestInput $input): array
     {
@@ -32,13 +34,18 @@ final class RequestParameters
             $plan->parametersChecked = true;
         }
         $path = self::contentParameters($input->path, $spec->parameterContent['path'] ?? []);
-        $query = self::contentParameters($input->query, $spec->parameterContent['query'] ?? []);
-        $headers = self::contentParameters($input->headers, $spec->parameterContent['header'] ?? [], true);
+        $query = $input->query instanceof QueryParams ? $input->query
+            : array_filter(self::contentParameters($input->query, $spec->parameterContent['query'] ?? []), static fn ($value): bool => $value !== null);
+        $headers = $input->headers instanceof Headers ? $input->headers->toArray()
+            : ($input->headers === [] ? [] : Headers::serializeValues($input->headers, $spec->headerSerialization, $spec->parameterContent['header'] ?? []));
+        if ($input->cookies !== null) {
+            $headers = CookieHeader::merge($headers, ['Cookie' => (string) $input->cookies]);
+        }
 
         return [
             'path' => self::expandPath($spec, $path),
-            'query' => array_filter($query, static fn ($value): bool => $value !== null),
-            'headers' => self::stringifyAll($headers, $spec->headerSerialization),
+            'query' => $query,
+            'headers' => $headers,
         ];
     }
 
@@ -104,28 +111,6 @@ final class RequestParameters
         return $parameters;
     }
 
-    /**
-     * @param array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $values
-     * @param array<array-key,'csv'|'ssv'|'tsv'|'pipes'|'object'|'object-explode'> $formats
-     * @return array<string, string> Parameters that carry a value, as they appear on the wire.
-     */
-    private static function stringifyAll(array $values, array $formats = []): array
-    {
-        $result = [];
-        foreach ($values as $name => $value) {
-            if ($value !== null) {
-                if (isset($formats[$name])) {
-                    $result[$name] = ParameterStyles::simple($value, (string) $name, $formats[$name], header: true);
-                } elseif (is_array($value) || is_object($value)) {
-                    throw new \UnexpectedValueException("Structured header parameter $name requires serialization metadata.");
-                } else {
-                    $result[$name] = self::stringify($value);
-                }
-            }
-        }
-        return $result;
-    }
-
     /** @param array<array-key,mixed> $formats */
     private static function assertSimpleFormats(array $formats, bool $path = false): void
     {
@@ -157,16 +142,9 @@ final class RequestParameters
                 unset($headers[$name]);
             }
         }
-        $rawCookies = [];
-        foreach ($content as $name => $media) {
-            if ($media !== 'text/plain') { throw new \InvalidArgumentException('Cookie content supports only text/plain.'); }
-            if (array_key_exists($name, $cookies) && $cookies[$name] !== null) {
-                $rawCookies[] = CookieHeader::pair((string) $name, ParameterStyles::content($cookies[$name], $media));
-            }
-            unset($cookies[$name]);
-        }
-        return $headers + CookieHeader::merge($cookieHeaders, ['Cookie' => implode('; ', $rawCookies)],
-            ['Cookie' => str_replace('&', '; ', QuerySerializer::encode($cookies))]);
+        $cookie = CookieHeader::merge($cookieHeaders, ['Cookie' => \SDKGenerator\Runtime\CookieParams::serializeValues($cookies, $content)])['Cookie'] ?? null;
+        if ($cookie !== null) { $headers['Cookie'] = $cookie; }
+        return $headers;
     }
 
     private static function stringify(string|int|float|bool|null $value): string

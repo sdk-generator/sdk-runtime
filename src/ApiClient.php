@@ -192,21 +192,7 @@ abstract class ApiClient
         ?Headers $headers = null,
         ?CookieParams $cookies = null,
     ): mixed {
-        $spec = $operation instanceof Operation ? $operation : Operation::fromArray($operation);
-        $input = InputBuilder::build($spec, $path, null, $body === Omitted::Value ? null : $body, $body !== Omitted::Value);
-        if ($body instanceof Model) { $body->validateLevel('request'); }
-        foreach ([$query, $headers, $cookies] as $parameters) {
-            $parameters?->validateLevel('request');
-        }
-        $headerValues = $headers?->toArray() ?? [];
-        if ($cookies !== null) {
-            $headerValues = \SDKGenerator\Runtime\Execution\RequestParameters::withCookies(
-                $headerValues, $cookies->toArray(), $spec->parameterContent['cookie'] ?? [],
-            );
-        }
-        return $this->run($spec, new RequestInput(
-            $input->path, $query?->toArray() ?? [], $headerValues, $input->body, $input->bodyPresent,
-        ));
+        return $this->executeOperation($operation, InputBuilder::separate($path, $body, $query, $headers, $cookies));
     }
 
     /**
@@ -341,22 +327,8 @@ abstract class ApiClient
      */
     private function requestUrl(Operation $spec, PreparedRequest $request, array $securityQuery, ?string &$baseUrl): string
     {
-        if ($securityQuery === [] && $request->query === [] && $spec->queryAllowReserved === []) {
-            $baseUrl ??= $this->servers->urlFor($spec); // No query string to build: the common case of a call with only path parameters.
-            return rtrim($baseUrl, '/') . $request->path;
-        }
-        $query = $request->query;
-        $path = $request->path;
-        $formats = $spec->querySerialization;
-        foreach ($securityQuery as $name => $credential) {
-            $query[$name] = $credential;
-            unset($formats[$name]); // Security query keys keep their existing scalar precedence.
-        }
-        $allowReserved = array_values(array_diff($spec->queryAllowReserved, array_keys($securityQuery)));
-        $encodedQuery = QuerySerializer::encode($query, $formats, allowReserved: $allowReserved);
         $baseUrl ??= $this->servers->urlFor($spec);
-        $url = rtrim($baseUrl, '/') . $path;
-        return $encodedQuery === '' ? $url : $url . '?' . $encodedQuery;
+        return RequestBuilder::url($spec, $request, $baseUrl, $securityQuery);
     }
 
     /** Keeps what lastResponse() needs; the headers are only turned into a ResponseHeaders view if it is asked for. */

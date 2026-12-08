@@ -6,6 +6,8 @@ Everything below was measured on a real contract, not a toy: Casafari's publishe
 
 **Last measured on 2026-12-04** with sdk-runtime 1.16.0 and sdk-generator 1.19.0 (PHP 8.4.28); the runs are linked in [Benchmarks](https://github.com/sdk-generator/sdk-generator/blob/main/benchmark/README.md), which lists every measurement of the project and how to repeat it.
 
+Candidate follow-up (2026-12-08): the [completed ownership review and rerun](https://github.com/sdk-generator/sdk-generator/blob/4ebf851ac5ac9efe8520183b4ec167cc45647168/benchmark/inputs/results/2026-12-08-owned-serialization/REPORT.md) retains 798 installed-SDK samples, 252 controlled samples and 18 generation samples. Using each input type's output improves controlled warm preparation by 8.2–19.8% versus the previous separate-input implementation. Real-API default/legacy warm differences range from -11.1% to +3.4%; Stripe cold startup without OPcache remains +7.9% (+0.533 ms) in this run and is reported with its variability. Earlier and released-version measurements remain separately dated.
+
 ## What it costs you
 
 | | This runtime + generator | OpenAPI Generator |

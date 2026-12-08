@@ -125,7 +125,7 @@ final class SecurityApplier
 
     /**
      * @param array{type:string,scheme:?string,location:?string,parameterName:?string} $scheme
-     * @param array<string, string> $headers
+     * @param array<array-key,string> $headers
      * @param array<string, string> $query
      */
     private static function applyApiKey(string $name, array $scheme, string|BasicAuthCredentials|TokenProviderInterface|ClientCertificate $credential, array &$headers, array &$query): void
@@ -142,11 +142,11 @@ final class SecurityApplier
         };
     }
 
-    /** @param array<string, string> $headers */
+    /** @param array<array-key,string> $headers */
     private static function addHeader(array &$headers, string $name, string $value): void
     {
         foreach ($headers as $existingName => $existingValue) {
-            if (strcasecmp($existingName, $name) === 0) {
+            if (strcasecmp((string) $existingName, $name) === 0) {
                 if ($existingValue !== $value) {
                     throw new \InvalidArgumentException("Conflicting security values for header $name.");
                 }

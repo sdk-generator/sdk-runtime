@@ -27,7 +27,6 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 - [ ] Persistencia general de cookies (no hay *cookie jar*) y cookies estructuradas, JSON, arrays y objetos.
 - [ ] Método HTTP `QUERY`.
 - [ ] Políticas completas para respuestas sin contenido (HEAD/205 y combinaciones restantes).
-- [ ] Compresión: el cliente Guzzle por defecto no envía `Accept-Encoding` (no se fija `decode_content`), así que un servidor que comprime solo a petición nunca comprime para un SDK; una respuesta gzip que llegue sí se descomprime. Decidir si el cliente por defecto lo pide (`RealTransportTest::testADeflatedAnswerArrivesDecoded` fija hoy el comportamiento).
 
 **Formatos**
 - [ ] Códecs para modelos XML y CSV estructurados (hoy son cadenas opacas).
@@ -35,11 +34,12 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 - [ ] Multipart secuencial (`itemSchema`/`itemEncoding`), errores binarios sin buffer completo, multipart con entradas no seekables y reconexión automática de SSE.
 
 **Modelos**
+- [ ] Precisar la garantía de auto-validación al construir DTOs vacíos por pasos y al modificar reglas globales: hoy los hooks comprueban campos; el constructor con datos comprueba el conjunto. Documentado en el ciclo de entradas del generador. Resolverlo sin añadir validación al envío y conservando las firmas públicas.
 - [ ] Política configurable para propiedades JSON desconocidas (hoy: una respuesta las ignora y un modelo que construyes las rechaza; no se puede cambiar).
 - [ ] Diferencias de `pattern` entre JSON Schema (ECMA-262) y PCRE.
 
 **Rendimiento**
-- [ ] **Coste de la primera llamada en un proceso nuevo.** Medido el 2026-12-02 con `audit/bench-cold.php` (workflow `Audit speed`, opción `cold`), PHP 8.4, mediana de 41 procesos por caso, escenarios `accounts` y `orders`, contra OpenAPI Generator 7.26 en la misma máquina:
+- [ ] **Coste de la primera llamada en un proceso nuevo.** El control posterior de Stripe frente a 2.0.0 reprodujo 68–85 µs de coste adicional sin OPcache en la primera llamada. El perfil lo concentró en el autoload del runtime. Queda por medir PHP-FPM con OPcache compartido. El escenario sintético se midió el 2026-12-02 con `audit/bench-cold.php` (workflow `Audit speed`, opción `cold`), PHP 8.4, mediana de 41 procesos por caso, escenarios `accounts` y `orders`, contra OpenAPI Generator 7.26 en la misma máquina:
   - **Dónde se va el tiempo:** sin OPcache, ~90 % de la primera llamada es **compilar** los ficheros PHP que carga; con todos compilados de antemano, la primera llamada cuesta 0,67 ms frente a 0,46 ms de OpenAPI Generator. Calcular metadatos (plan de la operación, tipos, reflexión) no es el problema: el plan, la entrada y el decodificado suman unos 0,1 ms. El primer `preg_match` del proceso cuesta ~0,1 ms (arranque del JIT de PCRE), pero Guzzle lo paga igualmente.
   - **Publicado en la 1.14.2:** una llamada sin cuerpo no carga `RequestBody` (ni `MediaType`); una operación sin seguridad no carga `SecurityApplier`; sin credenciales ni cabecera Cookie no se carga `CookieHeader`; un transporte sin reintentos ni redirecciones no carga `RetryPolicy` ni `RedirectPolicy`; los errores pasan a `Execution\ResponseFailure` (una llamada que va bien no la carga), y `plain()` pasa de `ParameterValues` a `InputBuilder`, su único uso. 6 ficheros menos (74 → 67 en el proceso). Primera llamada sin OPcache: 5,1 → 4,5 ms (OpenAPI Generator 3,6: de 1,41× a 1,25×); con OPcache (`file_cache`): 1,57 → 1,40 ms (1,17: de 1,34× a 1,19×). Proceso completo sin OPcache: de 1,24× a 1,15×. Sin cambio de comportamiento (730 pruebas del runtime, *smokes* y 768 del generador).
   - **Lo que queda:** el runtime que carga una llamada compila en ~3 ms frente a ~1,6 ms del código propio de OpenAPI Generator; la diferencia es volumen de código (`Hydrator`, `DTO`, `ApiClient`, `Operation`, `Psr18Transport`, `RequestParameters`), no un punto concreto. Probado: separar la validación y la serialización de `DTO` (−8 KB) no da una diferencia medible. Los comentarios pesan poco (5–15 % de la compilación).
@@ -93,4 +93,4 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 | 2026-11-25 | Limpieza de ramas y PR de los tres repos principales; el PR #39 (1.12.2) se integra en la 1.13.0. | Limpieza |
 | 2026-12-04 | Cabecera al día con la 2.0.0; fuera lo ya hecho (rama por defecto de redsys-sdk es `main`; `ci/verify-published.php` pasó en la release 2.0.0 del generador); weather.gov, arreglado a medias. | Recopilación de pendientes |
 
-- Separate operation inputs: coordinate the runtime 2.1 release with the generator’s `--separate-inputs` mode after paired validation.
+- Separate operation inputs: coordinate the runtime 2.1 release with the generator's separate inputs by default after paired validation and benchmark review. Audit scripts support both default and legacy query models; after publishing, replace candidate aliases in release checks with the stable dependency.

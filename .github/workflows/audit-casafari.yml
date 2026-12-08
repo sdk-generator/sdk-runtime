@@ -76,7 +76,7 @@ jobs:
           if [[ -n "$SDK_RUNTIME_REF" ]]; then
             composer config --working-dir=/tmp/ours repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
             composer config --working-dir=/tmp/ours minimum-stability dev
-            composer require --working-dir=/tmp/ours "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
+            composer require --working-dir=/tmp/ours "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 2.1.0" --no-update --no-interaction --quiet
           fi
           composer install --working-dir=/tmp/ours --no-dev --no-interaction --prefer-dist --no-progress --quiet
           composer show sdk-generator/sdk-runtime --working-dir=/tmp/ours | grep -E '^(name|versions|source)' | cut -c1-120
@@ -158,7 +158,7 @@ jobs:
           if [[ -n "$SDK_RUNTIME_REF" ]]; then
             composer config --working-dir=/tmp/ours repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
             composer config --working-dir=/tmp/ours minimum-stability dev
-            composer require --working-dir=/tmp/ours "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
+            composer require --working-dir=/tmp/ours "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 2.1.0" --no-update --no-interaction --quiet
           fi
           composer install --working-dir=/tmp/ours --no-dev --no-interaction --prefer-dist --no-progress --quiet
           composer show sdk-generator/sdk-runtime --working-dir=/tmp/ours | grep -E '^(name|versions|source)' | cut -c1-120

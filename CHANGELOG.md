@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-08
+
+- Delegate separate-input preparation out of `ApiClient`; query, headers, cookies and bodies own their wire serialization using the shared codecs. Preserve numeric parameter names and schema DTO identity across JSON/form/multipart. Typed `RequestInput` arguments widen the existing array inputs, and DTOs expose request JSON output. Keep constructor validation in `Model`; no send-time validation is introduced.
+
+- Keep validation outside requests: `executeInputs()` serializes models without calling `validateLevel()` again. Constructors and assignment hooks retain their checks, as in the existing execution paths.
 - Extract shared fields and validation into `Model`, keeping existing DTO behavior. Add `Param`, `QueryParams`, `Headers`, `CookieParams`, `FormBody`, `Omitted` and `ApiClient::executeInputs()` for separate operation inputs. Existing SDK execution methods remain available.
 - Add an optional unambiguous object-tag `AnyOf::MAP` index with fallback to the normal selector.
 

@@ -12,18 +12,11 @@ class DTO extends Model implements \JsonSerializable, \Stringable
             return;
         }
 
-        $reading = self::isReadingResponse();
-        if (!$reading && array_key_exists('jsonSchema', static::MODEL_VALIDATION)) {
-            Constraints::validate(SchemaValidator::snapshot($json), ['jsonSchema' => static::MODEL_VALIDATION['jsonSchema']], static::class);
-        }
+        $this->validateConstructionInput($json);
         foreach (get_object_vars($json) as $key => $value) {
             $this->assignMember((string) $key, $value);
         }
-
-        // Built by you, the model checks itself, one level: what it requires, its own rules and the rules of the model as
-        // a whole (what is inside it was checked as it was built, so nothing is walked twice). Built from an API's
-        // answer it checks nothing: the answer is the truth, and only PHP's own type errors can refuse it.
-        if (!$reading) {
+        if (!self::isReadingResponse()) {
             $this->validateLevel('neutral');
         }
     }
@@ -41,6 +34,11 @@ class DTO extends Model implements \JsonSerializable, \Stringable
     public function jsonSerialize(): object
     {
         return $this->serializeValidated('neutral');
+    }
+
+    public function toJsonForRequest(): string
+    {
+        return json_encode($this->jsonSerializeForRequest(), JSON_THROW_ON_ERROR);
     }
 
     public function __toString(): string

@@ -6,6 +6,8 @@ Short answer: yes on all three, with one honest caveat on **speed**: on a real c
 
 State of the first measurement: sdk-runtime 1.1.1, sdk-generator 1.3.0 and typedarray 1.1.0. Later work is recorded in the sections that say so and in the [changelog](../CHANGELOG.md); at the last update: sdk-runtime 1.10.1, sdk-generator 1.10.0, typedarray 1.2.0.
 
+Candidate follow-up (2026-12-08): the [completed ownership review and rerun](https://github.com/sdk-generator/sdk-generator/blob/4ebf851ac5ac9efe8520183b4ec167cc45647168/benchmark/inputs/results/2026-12-08-owned-serialization/REPORT.md) retains 798 installed-SDK samples, 252 controlled samples and 18 generation samples. Using each input type's output improves controlled warm preparation by 8.2–19.8% versus the previous separate-input implementation. Real-API default/legacy warm differences range from -11.1% to +3.4%; Stripe cold startup without OPcache remains +7.9% (+0.533 ms) in this run and is reported with its variability. Earlier and released-version measurements remain separately dated.
+
 ## What the audit changed
 
 Running the same scenarios against both tools found weaknesses in ours, which were fixed and released:

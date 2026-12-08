@@ -26,8 +26,8 @@ final class CookieHeader
     /**
      * Merge Cookie fields case-insensitively; cookie names remain case-sensitive.
      * Other headers retain the existing array_replace precedence.
-     * @param array<string,string> ...$sets
-     * @return array<string,string>
+     * @param array<array-key,string> ...$sets
+     * @return array<array-key,string>
      */
     public static function merge(array ...$sets): array
     {

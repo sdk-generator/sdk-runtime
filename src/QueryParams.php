@@ -15,12 +15,23 @@ abstract class QueryParams extends Param implements \Stringable
 
     public function __toString(): string
     {
+        return $this->toQueryString();
+    }
+
+    /** @param array<string,string> $overrides Security parameters take precedence and use normal percent-encoding. */
+    public function toQueryString(array $overrides = []): string
+    {
         $parameters = $this->toArray();
+        $formats = static::SERIALIZATION;
+        foreach ($overrides as $name => $value) {
+            $parameters[$name] = $value;
+            unset($formats[$name]);
+        }
         foreach (static::CONTENT as $name => $media) {
-            if (isset($parameters[$name])) {
+            if (isset($parameters[$name]) && !array_key_exists($name, $overrides)) {
                 $parameters[$name] = ParameterStyles::content($parameters[$name], $media);
             }
         }
-        return QuerySerializer::encode($parameters, static::SERIALIZATION, PHP_QUERY_RFC3986, static::ALLOW_RESERVED);
+        return QuerySerializer::encode($parameters, $formats, PHP_QUERY_RFC3986, array_values(array_diff(static::ALLOW_RESERVED, array_keys($overrides))));
     }
 }

@@ -19,8 +19,16 @@ if($tool==='oag'){ $api=new Oag\Api\DefaultApi($http,(new Oag\Configuration())->
 else { $c=new SDKGenerator\Runtime\Configuration(); $c->baseUrl='https://api.example.test/v1'; $c->httpClient=$http; $api=Ours\Client::connect($c)->resource($orders ? Ours\Resources\Orders::class : Ours\Resources\Users::class); }
 $init=(hrtime(true)-$t0)/1e6;
 $call=$tool==='oag' ? ($orders ? fn()=>$api->getOrder(7)->getLines() : fn()=>$api->getUser(7)->getName()) : ($orders ? fn()=>$api->getById(7)->lines : fn()=>$api->getById(7)->name);
+$answer = $call();
+if ($orders ? count($answer) !== 8 : $answer !== 'Ada') { throw new RuntimeException('The answer does not match what was sent.'); }
+unset($answer);
 for($i=0;$i<500;$i++) $call();
 gc_collect_cycles(); $m0=memory_get_usage(); $t=hrtime(true);
 for($i=0;$i<$n;$i++) $call();
 $us=(hrtime(true)-$t)/1e3/$n;
+if (getenv('AUDIT_JSON') === '1') {
+  echo json_encode(['tool' => $tool, 'calls' => $n, 'us_per_call' => $us, 'init_ms' => $init,
+    'php_peak_kib' => memory_get_peak_usage(false) / 1024, 'php_peak_alloc_kib' => memory_get_peak_usage(true) / 1024], JSON_THROW_ON_ERROR), "\n";
+  exit;
+}
 printf("%s: %.1f us/call, init %.2f ms, peak %.1f MiB\n",$tool,$us,$init,memory_get_peak_usage(true)/1048576);

@@ -39,6 +39,14 @@ abstract class Model
     /** While above zero, a JSON property the model does not declare is ignored instead of rejected. */
     private static int $tolerant = 0;
 
+    /** Check raw constructor data before DTO hydration can convert its representation. */
+    protected function validateConstructionInput(object $json): void
+    {
+        if (!self::isReadingResponse() && array_key_exists('jsonSchema', static::MODEL_VALIDATION)) {
+            Constraints::validate(SchemaValidator::snapshot($json), ['jsonSchema' => static::MODEL_VALIDATION['jsonSchema']], static::class);
+        }
+    }
+
     /**
      * Sets one member of a JSON object on the model: the property it maps to, or an additional property.
      * A generated model overrides this with a `match` that converts the common cases inline, and hands every other
@@ -209,7 +217,7 @@ abstract class Model
     }
 
     /**
-     * Checks this model and nothing below it: the one check an operation input gets when a request is sent.
+     * Checks this model and nothing below it during construction. Sending a model only serializes its values.
      *
      * @internal Used by the runtime itself; not covered by the backward-compatibility promise.
      */
