@@ -7,7 +7,7 @@ The promise is checked mechanically: `tests/Fixtures/public-api.txt` is a reflec
 ## Supported platform
 
 - PHP 8.4 and newer. Dropping a PHP version is a major change.
-- Runtime dependencies keep their current major ranges (`guzzlehttp/guzzle ^7.9`, `guzzlehttp/psr7 ^1.9.1 || ^2.0`, `opis/json-schema ^2.6.1`, `psr/http-client ^1.0`, `psr/http-message ^1.1 || ^2.0`, `sdk-generator/typed-array ^1.3.1`). Widening a range is a minor change; narrowing or raising a major is a major change.
+- Runtime dependencies keep their current major ranges (`guzzlehttp/guzzle ^7.9`, `guzzlehttp/psr7 ^1.9.1 || ^2.0`, `opis/json-schema ^2.6.1`, `psr/http-client ^1.0`, `psr/http-message ^1.1 || ^2.0`, `sdk-generator/typed-array ^1.4.0`). Widening a range is a minor change; narrowing or raising a major is a major change.
 
 ## Tier 1: stable public API
 
@@ -50,8 +50,8 @@ Application code and generated SDKs may rely on these classes: constructors, pub
 Generated SDKs describe each operation as an array that `Operation::fromArray()` turns into an `Operation`. This format is part of the contract between a generated SDK and the runtime:
 
 - Existing keys keep their name, type and meaning within a major version.
-- New keys always have a default, so an SDK generated for a given 1.x runtime keeps working with every later 1.y.
-- Unknown keys are rejected, so an SDK that uses a newer key requires a runtime that knows it. Generated SDKs therefore require `^1.x` of the runtime version that introduced the keys they use.
+- New keys always have a default, so an SDK generated for a given 2.x runtime keeps working with every later 2.y.
+- Unknown keys are rejected, so an SDK that uses a newer key requires a runtime that knows it. Generated SDKs therefore require the compatible minor range of the runtime version that introduced the keys they use.
 
 ## Tier 2: generator contract
 
