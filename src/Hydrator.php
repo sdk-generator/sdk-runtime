@@ -77,6 +77,9 @@ final class Hydrator
                 }
                 $names[] = $branch->getName();
             }
+            if (in_array(Clear::class, $names, true)) {
+                return self::clearable($value, array_values(array_diff($names, [Clear::class])), $type->allowsNull(), $where);
+            }
             if (array_diff($names, ['string', 'int', 'float', 'bool', 'null', 'array', \stdClass::class]) === []) {
                 return self::nativeUnion($value, $names, $type->allowsNull(), $where);
             }
@@ -92,6 +95,24 @@ final class Hydrator
             return self::hydrate($value, is_string($value) ? 'string' : $upload, $type->allowsNull(), $where);
         }
         return self::convert($value, $type->getName(), $type->allowsNull(), $where);
+    }
+
+    /**
+     * A value for a field that may also be cleared (`string|Clear`): the empty string is `Clear::Value`, anything else a value of
+     * the other types.
+     *
+     * @param list<string> $names The other types of the property.
+     */
+    private static function clearable(mixed $value, array $names, bool $nullable, string $where): mixed
+    {
+        if ($value === '' || $value === Clear::Value) {
+            return Clear::Value;
+        }
+        $types = array_values(array_diff($names, ['null']));
+        if (count($types) === 1) {
+            return self::convert($value, $types[0], $nullable, $where);
+        }
+        return self::nativeUnion($value, $names, $nullable, $where);
     }
 
     /** A value for one named (non-union) type: a scalar, or an instance of a model, map, collection, enum or composition. */

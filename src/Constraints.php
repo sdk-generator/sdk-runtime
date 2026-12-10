@@ -23,6 +23,9 @@ final class Constraints
         if ($rules === []) {
             return; // Most fields and every untyped-rule item land here: nothing to check.
         }
+        if ($value === Clear::Value) {
+            return; // An order to empty the field, not a value of it: its rules are not about it.
+        }
         if ($value instanceof \BackedEnum) {
             $value = $value->value;
         }

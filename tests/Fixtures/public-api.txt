@@ -37,6 +37,14 @@ class SDKGenerator\Runtime\ApiException extends RuntimeException
     property public readonly SDKGenerator\Runtime\Transport\HttpResponse $response
     property public readonly mixed $payload
 
+final class SDKGenerator\Runtime\Clear implements BackedEnum, UnitEnum
+    const public Value
+    method public static cases(): array
+    method public static from(string|int $value): static
+    method public static tryFrom(string|int $value): ?static
+    property public readonly string $name
+    property public readonly string $value
+
 class SDKGenerator\Runtime\Configuration
     property public ?Psr\Http\Client\ClientInterface $httpClient
     property public ?SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials

@@ -72,6 +72,26 @@ Adding a wrong type throws `TypeError`.
 
 When a schema is `oneOf` or `anyOf`, the SDK uses `OneOf`/`AnyOf` wrappers. `Pet::fromValue($json)` picks the matching variant by the discriminator (or by shape), and `matchedVariants()` lists what matched. An unknown or missing discriminator value throws.
 
+### Clearing a field
+
+Some APIs take an empty string to clear a field: their spec says the field is a value *or* `""` (`anyOf: [{type: string, maxLength: 150}, {type: string, enum: [""]}]`). The generated property is then the value's type or `Clear`, with no union class in between:
+
+```php
+use SDKGenerator\Runtime\Clear;
+
+// public string|Clear $business_name;  (maxLength 150)
+// public CustomersAddressDTO|Clear $address;
+$body->business_name = 'ACME Ltd';     // checked against maxLength
+$body->business_name = Clear::Value;   // sent as business_name= (or "" in JSON): the API empties it
+$body->address = Clear::Value;         // the address is removed
+
+if ($customer->business_name === Clear::Value) {
+    // the API answered "" for it
+}
+```
+
+`Clear::Value` is never checked against the field's own rules (its `maxLength`, its object shape): it is not a value of the field, it is an order to empty it.
+
 ## Errors
 
 Every failure is a standard PHP exception, so you can catch as broadly or narrowly as you like.

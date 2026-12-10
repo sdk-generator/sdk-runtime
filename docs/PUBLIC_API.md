@@ -22,7 +22,7 @@ Application code and generated SDKs may rely on these classes: constructors, pub
 
 **Models and collections** (extension points for generated code)
 
-- `Model` owns common fields and validation. `DTO` adds JSON hydration and JSON interfaces. `Param`, `QueryParams`, `Headers` and `CookieParams` expose initialized wire parameters through `toArray()`. `QueryParams` and `FormBody` also stringify through the existing serializers using generated metadata. `FormBody` accepts named fields. `Omitted` provides `Omitted::Value`, which distinguishes an omitted argument from explicit null.
+- `Model` owns common fields and validation. `DTO` adds JSON hydration and JSON interfaces. `Param`, `QueryParams`, `Headers` and `CookieParams` expose initialized wire parameters through `toArray()`. `QueryParams` and `FormBody` also stringify through the existing serializers using generated metadata. `FormBody` accepts named fields. `Omitted` provides `Omitted::Value`, which distinguishes an omitted argument from explicit null. `Clear` provides `Clear::Value`, the empty string an API takes to clear a field: a property typed `string|Clear` (or `AddressDTO|Clear`) sends `""` for it, reads `""` as it, and never checks the field's own rules against it.
 
 - `DTO`, `Request`, `Response`: construction from JSON, validation, serialization and additional properties; protected constants `VALIDATION`, `MODEL_VALIDATION`.
 - `Map`: constants `VALUE_TYPE`, `VALUE_NULLABLE`, `VALUE_VALIDATION`, `MAP_VALIDATION`.
