@@ -25,7 +25,6 @@ Application code and generated SDKs may rely on these classes: constructors, pub
 - `Model` owns common fields and validation. `DTO` adds JSON hydration and JSON interfaces. `Param`, `QueryParams`, `Headers` and `CookieParams` expose initialized wire parameters through `toArray()`. `QueryParams` and `FormBody` also stringify through the existing serializers using generated metadata. `FormBody` accepts named fields. `Omitted` provides `Omitted::Value`, which distinguishes an omitted argument from explicit null.
 
 - `DTO`, `Request`, `Response`: construction from JSON, validation, serialization and additional properties; protected constants `VALIDATION`, `MODEL_VALIDATION`.
-- `TypedArray`: constants `ITEM_VALIDATION`, `COLLECTION_VALIDATION`.
 - `Map`: constants `VALUE_TYPE`, `VALUE_NULLABLE`, `VALUE_VALIDATION`, `MAP_VALIDATION`.
 - `AnyOf`, `OneOf`: constants `TYPES`, `SELECTOR`, `FALLBACK`, `BRANCH_SCHEMAS`, `SCHEMA_DEFINITIONS`, `DISCRIMINATOR_PROPERTY`, `DISCRIMINATOR_MAPPING`, and `fromValue()` / `matchedVariants()`.
 

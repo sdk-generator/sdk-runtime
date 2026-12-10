@@ -1,3 +1,17 @@
+# Migrating collections to typed-array (next major)
+
+The runtime no longer has its own `SDKGenerator\Runtime\TypedArray`. Collections extend the [typed-array](https://github.com/sdk-generator/typed-array) library directly (`^1.5.0`), which now checks the rules the runtime used to add.
+
+| Before | Now |
+| --- | --- |
+| `extends \SDKGenerator\Runtime\TypedArray` | `extends \TypedArray\TypedArray` (or `\TypedArray\StringArray`, `IntegerArray`...) |
+| `protected const array ITEM_VALIDATION = ['maxLength' => 50];` | `protected array $item_rules = ['maxLength' => 50];` |
+| `protected const array COLLECTION_VALIDATION = ['uniqueItems' => true];` | `protected array $array_rules = ['uniqueItems' => true];` |
+| A broken rule surfaced when the collection was validated (`UnexpectedValueException`) | It is refused on the write itself (`\TypedArray\RuleViolation`, a `ValueError`) |
+| `(string) $collection` gave its JSON | It gives the class name, as in the library; use `json_encode($collection)` |
+
+Collections hydrated from an answer are built with `trusted()`: their items were just built with their exact type, so they are not checked twice. Anything you write to them afterwards is checked.
+
 # Migrating from 1.x to 2.0.0
 
 2.0.0 only renames the namespace: `Dmorenof\SdkRuntime` is now `SDKGenerator\Runtime`. Class names, their sub-namespaces (`Security`, `Transport`, `Execution`, `Streaming`), signatures and behavior are unchanged, and the package is still `sdk-generator/sdk-runtime`. There is no alias for the old namespace.

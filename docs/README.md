@@ -27,7 +27,7 @@ generated SDK                       sdk-runtime
 Client  ── extends ──────────────►  ApiClient        sends operations
 Resources\Users ── extends Client   (one per route group)
 DTOs\User ── extends ────────────►  DTO              typed, validated models
-Collections\Tags ── extends ─────►  TypedArray       typed lists
+Collections\Tags ── extends ─────►  \TypedArray\TypedArray  typed lists (typed-array library)
 Configuration ── extends ────────►  Configuration    connection options
 ```
 

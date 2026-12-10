@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Breaking:** `SDKGenerator\Runtime\TypedArray` is removed. Collections extend `\TypedArray\TypedArray` from typed-array `^1.5.0`, which checks item rules (`$item_rules`) and list rules (`$array_rules`) on every write and throws `\TypedArray\RuleViolation`. The hydrator builds collections from answers with `trusted()`. `ITEM_VALIDATION` and `COLLECTION_VALIDATION` are gone, and a collection no longer casts to its JSON. See [migrating](docs/MIGRATING.md).
+
 ## [2.1.0] — 2026-12-08
 
 - Delegate separate-input preparation out of `ApiClient`; query, headers, cookies and bodies own their wire serialization using the shared codecs. Preserve numeric parameter names and schema DTO identity across JSON/form/multipart. Typed `RequestInput` arguments widen the existing array inputs, and DTOs expose request JSON output. Keep constructor validation in `Model`; no send-time validation is introduced.

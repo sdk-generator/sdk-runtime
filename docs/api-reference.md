@@ -37,7 +37,7 @@ The values of one call split by where they travel: `new RequestInput(path: [], q
 | --- | --- |
 | `DTO` | Base of every model. `new X(?object $json)`, `static fromValue(object)`, `validate()`, `validateForRequest()`, `validateForResponse()`, `jsonSerialize()`, `jsonSerializeForRequest()`, `jsonSerializeForResponse()`, `additionalProperties()`, `getAdditionalProperty($name)`, `setAdditionalProperty($name, $value)`, `__toString()` |
 | `Request`, `Response` | `DTO` variants that serialize only the declared direction |
-| `TypedArray` | List of one type. `new X(array $items)`, `append()`, array access, `count()`, iteration, `getExpectedType()` |
+| `\TypedArray\TypedArray` (the [typed-array](https://github.com/sdk-generator/typed-array) library) | List of one type, with optional `$item_rules` and `$array_rules`. `new X(array $items)`, `X::trusted($items)`, `append()`, array access, `count()`, iteration, `getExpectedType()`. A wrong type is a `TypeError`; a broken rule is a `\TypedArray\RuleViolation` |
 | `Map` | String-keyed dictionary of one type. Array access, `count()`, iteration, `getArrayCopy()`, `validate()` |
 | `AnyOf`, `OneOf` | Composition wrappers. `static fromValue($value)`, `matchedVariants()` |
 

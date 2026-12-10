@@ -63,7 +63,7 @@ When the API marks a field `readOnly` it is never sent; `writeOnly` fields are n
 
 | Class | Use | Example |
 | --- | --- | --- |
-| `TypedArray` (generated subclasses) | List of one type | `new StringCollection(['a'])`, `->append('b')`, `count()`, `foreach` |
+| `\TypedArray\TypedArray` (generated subclasses, or the library's `StringArray`, `IntegerArray`...) | List of one type, checked on every write | `new \TypedArray\StringArray(['a'])`, `->append('b')`, `count()`, `foreach` |
 | `Map` | String-keyed dictionary of one type | `$map['key'] = $value`, `->getArrayCopy()` |
 
 Adding a wrong type throws `TypeError`.
