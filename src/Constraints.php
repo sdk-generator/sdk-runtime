@@ -158,6 +158,10 @@ final class Constraints
     /** Each item of a list is hydrated as the declared scalar type and checked against the item rules. */
     private static function assertItems(mixed $value, mixed $limit, string $where): void
     {
+        if ($value instanceof \TypedArray\TypedArray) {
+            // A collection already checked the type and the rules it knows; this checks the rest (`format`...).
+            $value = $value->getArrayCopy();
+        }
         if (!is_array($value) || !array_is_list($value)) {
             throw new \UnexpectedValueException("Expected a list for items at $where.");
         }

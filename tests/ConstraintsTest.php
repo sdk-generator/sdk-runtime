@@ -71,4 +71,14 @@ final class ConstraintsTest extends TestCase
         self::assertSame(['id' => 7, 'name' => 'Grace'], (array) Serializer::value($user, 'neutral'));
         self::assertSame(['name' => 'Grace'], (array) Serializer::value($user, 'request'));
     }
+
+    public function testItemRulesACollectionDoesNotKnowAreCheckedOnItsItems(): void
+    {
+        $rules = ['items' => ['type' => 'string', 'rules' => ['format' => 'email']], 'minItems' => 1];
+        Constraints::validate(new \TypedArray\StringArray(['ada@example.test']), $rules, 'emails');
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('Validation format failed at emails[1]');
+        Constraints::validate(new \TypedArray\StringArray(['ada@example.test', 'not an email']), $rules, 'emails');
+    }
 }
