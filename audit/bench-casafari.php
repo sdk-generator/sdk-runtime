@@ -53,13 +53,7 @@ if ($tool === 'oag') {
         $call = static fn () => $api->get();
     } else {
         $api = $client->resource(CasafariSDK\Resources\Api\V1\References\Locations\ByCoordinates::class);
-        if (class_exists(CasafariSDK\Params\Query\Api\V1\References\Locations\ByCoordinates\Get::class)) {
-            $params = new CasafariSDK\Params\Query\Api\V1\References\Locations\ByCoordinates\Get(latitude: 41.3874, longitude: 2.1686);
-        } else {
-            $params = new CasafariSDK\GetParams\Api\V1\References\Locations\ByCoordinates();
-            $params->latitude = 41.3874;
-            $params->longitude = 2.1686;
-        }
+        $params = new CasafariSDK\Params\Query\Api\V1\References\Locations\ByCoordinates\Get(latitude: 41.3874, longitude: 2.1686);
         $call = static fn () => $api->get($params);
     }
 }

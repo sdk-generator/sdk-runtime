@@ -67,7 +67,7 @@ final class RequestBody
     {
         if ($spec->requestBody === null) {
             if ($bodyPresent && !$body instanceof Model) {
-                throw new \UnexpectedValueException('Legacy operation body must be a Model.');
+                throw new \UnexpectedValueException('A body without declared metadata must be a Model.');
             }
             return $body;
         }

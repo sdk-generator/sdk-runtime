@@ -25,7 +25,7 @@ final class StatusResponseClient extends ApiClient
                 201 => ['type' => Address::class, 'schemaNullable' => false],
                 202 => ['type' => User::class, 'schemaNullable' => true],
                 204 => ['type' => null, 'schemaNullable' => false],
-            ], 'errors' => [400 => Address::class]]);
+            ], 'errorResponses' => [400 => ['type' => Address::class, 'schemaNullable' => false]]]);
     }
     public function fallback(): User|Address|null
     {

@@ -125,22 +125,6 @@ class DTO extends Model implements \JsonSerializable, \Stringable
         };
     }
 
-    /** Legacy operation inputs (`Requests`) declare where each of their parameters travels. */
-    protected function isParameter(string $field): bool
-    {
-        if (!defined(static::class . '::OPERATION_FIELDS')) {
-            return false;
-        }
-        /** @var array<string, array<string, string>> $locations */
-        $locations = constant(static::class . '::OPERATION_FIELDS');
-        foreach ($locations as $names) {
-            if (in_array($field, $names, true)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public function validateForRequest(): void
     {
         $this->validateWithMode('request');

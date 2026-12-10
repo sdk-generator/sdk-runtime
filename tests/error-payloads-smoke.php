@@ -24,8 +24,9 @@ try {
     $resource = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('http://127.0.0.1:' . $port)) extends \SDKGenerator\Runtime\ApiClient {
         public array $descriptors;
         public function getById(int $id, \SDKGenerator\Runtime\DTO $params): mixed {
-            return $this->executeArguments(['method' => 'GET', 'path' => '/errors/{id}', 'responseType' => 'mixed',
-                'errors' => ['default' => $this->descriptors['default']['type']], 'errorResponses' => $this->descriptors], path: ['id' => $id], parameters: $params);
+            return $this->executeOperation(['method' => 'GET', 'path' => '/errors/{id}', 'responseType' => 'mixed',
+                'errorResponses' => $this->descriptors], new \SDKGenerator\Runtime\RequestInput(path: ['id' => $id],
+                query: ['trace' => $params->trace ?? null], headers: ['X-Test' => $params->header ?? null]));
         }
     };
     $resource->descriptors = [
@@ -40,7 +41,6 @@ try {
         'default' => ['type' => $detail::class, 'schemaNullable' => false],
     ];
     $params = new class((object) ['trace' => 'all', 'header' => 'header']) extends \SDKGenerator\Runtime\DTO {
-        public const array OPERATION_FIELDS = ['query' => ['trace' => 'trace'], 'header' => ['X-Test' => 'header']];
         public ?string $trace; public ?string $header;
     }; $dto = null;
     foreach ([400 => 'issue', 401 => [1, 2], 402 => ['one' => 1], 403 => null, 404 => null, 405 => 'denied', 406 => 'plain error', 407 => "\0\xffbin", 409 => 'many', 422 => 7, 500 => ['code' => 500, 'message' => 'failed']] as $status => $expected) {

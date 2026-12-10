@@ -15,7 +15,7 @@ Namespace: `SDKGenerator\Runtime` unless shown.
 | `lastResponse(): ?ResponseInfo` | Status and headers of the last response of *this* instance |
 | `static serverUrl($server = 0, $variables = [])` | Base URL for a declared root server |
 | `const SECURITY_SCHEMES`, `const SERVERS` | Declared by the SDK. See [Operation metadata](operation-metadata.md) |
-| `executeArguments(...)`, `executeBody(...)`, `executeOperation(...)`, `operation($spec)` (protected) | Run an operation; `operation()` builds an `Operation` once per class and route. For generators |
+| `executeInputs(...)`, `executeOperation(...)`, `operation($spec)` (protected) | Run an operation; `operation()` builds an `Operation` once per class and route. For generators |
 
 A client never changes after it is created. Every option is set in `Configuration`.
 
@@ -82,7 +82,7 @@ The values of one call split by where they travel: `new RequestInput(path: [], q
 
 ## Operation
 
-`Operation`: immutable description of one HTTP call. `Operation::fromArray($spec)`, `DEFAULTS`, `STREAMING_ENCODINGS`; read-only properties for every key in [Operation metadata](operation-metadata.md); helpers `succeeded($status)`, `responseTypeFor($status, $contentType)`, `errorResponseFor(...)`, `errorTypeFor($status)`, `responseHeadersFor($status)`, `streamsResponse()`.
+`Operation`: immutable description of one HTTP call. `Operation::fromArray($spec)`, `DEFAULTS`, `STREAMING_ENCODINGS`; read-only properties for every key in [Operation metadata](operation-metadata.md); helpers `succeeded($status)`, `responseTypeFor($status, $contentType)`, `errorResponseFor(...)`, `responseHeadersFor($status)`, `streamsResponse()`.
 
 ## Signatures with more than three parameters
 
@@ -91,7 +91,8 @@ The rule is at most three arguments, four where it reads better; options travel 
 | Parameters | Signature | Why |
 | ---: | --- | --- |
 | 6 | `Security\OAuth2Options::__construct`, `Transport\RetryPolicy::__construct` | Configuration objects: every argument is an optional setting, used by name |
+| 6 | `ApiClient::executeInputs` | Operation + one argument per place a value travels (path, body, query, headers, cookies), used by name |
 | 5 | `RequestInput::__construct`, `Transport\RedirectPolicy::__construct`, `Streaming\ServerSentEvent::__construct` | Configuration or value objects, used by name |
 | 4 | `Security\OAuth2Client::__construct`, `Security\AuthorizationRequest::__construct` | Small value objects |
-| 4 | `ApiException::__construct`, `ApiClient::executeArguments`, `ApiClient::executeBody` | Response + operation + payload + cause; path + parameters + body |
+| 4 | `ApiException::__construct` | Response + operation + payload + cause |
 | 4 | `Transport\TransportInterface::send`, `Transport\Psr18Transport::send` | method, URL, headers, body |

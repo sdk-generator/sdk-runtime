@@ -13,7 +13,6 @@ use PHPUnit\Framework\TestCase;
 
 class CookieParams extends DTO
 {
-    public const array OPERATION_FIELDS = ['cookie' => ['theme' => 'theme', 'enabled' => 'enabled', 'count' => 'count', 'empty' => 'empty'], 'query' => ['body' => 'queryBody'], 'header' => ['cookie' => 'raw']];
     protected const array VALIDATION = ['count' => ['minimum' => 0]];
     public string $theme;
     public bool $enabled;
@@ -22,12 +21,22 @@ class CookieParams extends DTO
     public string $queryBody;
     public string $raw;
 }
+class ItemCookies extends \SDKGenerator\Runtime\CookieParams
+{
+    public string $theme;
+    public bool $enabled;
+    public int $count;
+    public string $empty;
+}
 class CookieClient extends ApiClient
 {
     protected const array SECURITY_SCHEMES = ['Session' => ['type' => 'apiKey', 'scheme' => null, 'location' => 'cookie', 'parameterName' => 'session']];
     public function call(CookieParams $params): void
     {
-        $this->executeArguments(['method' => 'GET', 'path' => '/items', 'security' => [['Session' => []]], 'success' => [204]], parameters: $params);
+        $cookies = new ItemCookies();
+        foreach (['theme', 'enabled', 'count', 'empty'] as $name) { $cookies->{$name} = $params->{$name}; }
+        $this->executeOperation(['method' => 'GET', 'path' => '/items', 'security' => [['Session' => []]], 'success' => [204]],
+            new \SDKGenerator\Runtime\RequestInput(query: ['body' => $params->queryBody], headers: ['cookie' => $params->raw], cookies: $cookies));
     }
 }
 final class CookieTest extends TestCase

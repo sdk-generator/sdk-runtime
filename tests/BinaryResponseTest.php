@@ -21,7 +21,7 @@ final class BinaryResponseClient extends ApiClient
     public function download(): ?ResponseInterface
     {
         return $this->executeOperation(['method' => 'GET', 'path' => '/files', 'success' => [200, 206, 204],
-            'responseType' => ResponseInterface::class, 'errors' => [404 => Address::class]], new \SDKGenerator\Runtime\RequestInput(query: ['body' => 'query body'], headers: ['X-Trace' => 'trace']));
+            'responseType' => ResponseInterface::class, 'errorResponses' => [404 => ['type' => Address::class, 'schemaNullable' => false]]], new \SDKGenerator\Runtime\RequestInput(query: ['body' => 'query body'], headers: ['X-Trace' => 'trace']));
     }
 }
 final class BinaryResponseTest extends TestCase
@@ -32,7 +32,7 @@ final class BinaryResponseTest extends TestCase
             public function __construct(private ResponseInterface $response) {}
             public function sendRequest(RequestInterface $request): ResponseInterface
             {
-                TestCase::assertSame('application/octet-stream', $request->getHeaderLine('Accept'));
+                TestCase::assertSame('application/json, application/octet-stream', $request->getHeaderLine('Accept'));
                 TestCase::assertSame('trace', $request->getHeaderLine('X-Trace'));
                 TestCase::assertSame('body=query%20body', $request->getUri()->getQuery());
                 return $this->response;

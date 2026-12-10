@@ -146,3 +146,9 @@ Decided by the owner on 2026-12-04, after the move to the [sdk-generator](https:
 - **Direct rename, no alias.** There were very few installations, and a `class_alias` layer would keep the old name alive in every stack trace and autoloader. Released as **2.0.0** so that a `^1.x` constraint never receives the rename on `composer update`.
 - **`TypedArray\` stays.** It never carried the name, and the old package `typedarray/typedarray` still reads the same repository.
 - Every SDK of the organization was released again on runtime `^2.0.0` the same day; how to upgrade is in [MIGRATING.md](MIGRATING.md).
+
+### D27. One way to execute an operation
+Decided by the owner on 2026-12-09 (phase 6 of the simplification plan). Two input APIs lived side by side: the combined one (`GetParams`/`PostParams`/`Requests`, a `DTO` whose `OPERATION_FIELDS` put query, headers and the body in one object, run by `executeArguments()`/`executeBody()`) and the separate one (`PathParams`, `QueryParams`, `Headers`, `CookieParams` and the body as their own arguments, run by `executeInputs()`). Every rule about names, nulls and serialization had to hold in both.
+- **The separate API is the only one.** `executeArguments()`, `executeBody()`, `InputBuilder::build()`, `RequestParameters::withCookies()` and the `DTO::isParameter()` override are gone; the generator no longer has `--legacy-inputs`. This supersedes D6's two body/no-body entry points: `executeInputs()` tells an absent body by `Omitted::Value`, and JSON `null` is a body.
+- **Errors are described once.** `errors` (status → class) repeated what `errorResponses` (status → entry) already said. `Operation::$errors` and `errorTypeFor()` are gone; a DTO entry of `errorResponses` is `ApiException::$error`.
+- `executeInputs()` has six parameters, over R1's limit: one per place a value travels, always passed by name by generated code.

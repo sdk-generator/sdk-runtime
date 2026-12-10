@@ -22,8 +22,11 @@ try {
                 'responseValidation' => ['schema' => match ($path) { '/never' => false, '/any' => true, '/items' => ['type' => 'array', 'items' => ['type' => ['string', 'integer', 'null']]], default => ['type' => ['string', 'integer', 'boolean', 'null']] }]]);
         }
         public function parameter(\SDKGenerator\Runtime\DTO $params): mixed {
-            return $this->executeArguments(['method' => 'GET', 'path' => '/param/{id}', 'responseType' => 'string|int|bool|null',
-                'parameterContent' => ['query' => ['json' => 'application/json', 'plain' => 'text/plain']]], path: ['id' => 1], parameters: $params);
+            $cookies = new class extends \SDKGenerator\Runtime\CookieParams { public ?string $session; };
+            $cookies->session = $params->cookie;
+            return $this->executeOperation(['method' => 'GET', 'path' => '/param/{id}', 'responseType' => 'string|int|bool|null',
+                'parameterContent' => ['query' => ['json' => 'application/json', 'plain' => 'text/plain']]], new \SDKGenerator\Runtime\RequestInput(path: ['id' => 1],
+                query: ['value' => $params->value, 'json' => $params->json, 'plain' => $params->plain], headers: ['X-Alias' => $params->header], cookies: $cookies));
         }
     };
     $client->recordType = $prototype::class;
@@ -33,7 +36,6 @@ try {
     $client->value('/never'); // A schema that nothing satisfies is not applied to an answer: the answer is trusted.
     if ($client->value('/items') !== [1, 'x', null]) { throw new RuntimeException('Native array items changed.'); }
     $params = new class((object) ['value' => false, 'json' => 1.0, 'plain' => 'hello', 'header' => 'ab', 'cookie' => 'ab']) extends \SDKGenerator\Runtime\DTO {
-        public const array OPERATION_FIELDS = ['query' => ['value' => 'value', 'json' => 'json', 'plain' => 'plain'], 'header' => ['X-Alias' => 'header'], 'cookie' => ['session' => 'cookie']];
         protected const array VALIDATION = ['value' => ['schema' => ['type' => ['string', 'integer', 'boolean', 'null'], 'minLength' => 2, 'minimum' => 0]], 'json' => ['minimum' => 0], 'plain' => ['minLength' => 2], 'header' => ['minLength' => 2], 'cookie' => ['minLength' => 2]];
         public string|int|bool|null $value; public ?int $json; public ?string $plain; public ?string $header; public ?string $cookie;
     };

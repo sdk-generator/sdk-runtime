@@ -10,15 +10,20 @@ use SDKGenerator\Runtime\Tests\Fixtures\Tags;
 use SDKGenerator\Runtime\Tests\Fixtures\FakeTransport;
 use SDKGenerator\Runtime\Transport\HttpResponse;
 use PHPUnit\Framework\TestCase;
-class ContentPath extends DTO { public const array OPERATION_FIELDS = ['path' => ['id' => 'id']]; public User $id; }
+class ContentPath extends DTO { public User $id; }
+class ContentCookies extends \SDKGenerator\Runtime\CookieParams { protected const array CONTENT = ['session' => 'text/plain']; public string $session; public string $theme; }
 class ContentParams extends DTO {
-    public const bool OPERATION_BODY = true;
-    public const array OPERATION_FIELDS = ['query' => ['body' => 'queryBody', 'labels' => 'labels', 'text' => 'text'], 'header' => ['X-Filter' => 'filter', 'Cookie' => 'raw'], 'cookie' => ['session' => 'session', 'theme' => 'theme']];
     public User $queryBody; public Tags $labels; public string $text; public User $filter; public string $raw; public string $session; public string $theme; public User $body;
 }
 class ContentClient extends ApiClient {
     public function call(ContentPath $path, ContentParams $params): void {
-        $this->executeArguments(['method' => 'POST', 'path' => '/items/{id}', 'success' => [204], 'parameterContent' => ['path' => ['id' => 'application/json'], 'query' => ['body' => 'application/json', 'labels' => 'application/json', 'text' => 'text/plain'], 'header' => ['X-Filter' => 'application/json'], 'cookie' => ['session' => 'text/plain']]], path: $path, parameters: $params);
+        $this->executeOperation(['method' => 'POST', 'path' => '/items/{id}', 'success' => [204], 'parameterContent' => ['path' => ['id' => 'application/json'], 'query' => ['body' => 'application/json', 'labels' => 'application/json', 'text' => 'text/plain'], 'header' => ['X-Filter' => 'application/json'], 'cookie' => ['session' => 'text/plain']]], new \SDKGenerator\Runtime\RequestInput(
+            path: ['id' => $path->id], query: ['body' => $params->queryBody, 'labels' => $params->labels, 'text' => $params->text],
+            headers: ['X-Filter' => $params->filter, 'Cookie' => $params->raw], body: $params->body, cookies: self::cookies($params)));
+    }
+    private static function cookies(ContentParams $params): ContentCookies {
+        $cookies = new ContentCookies(); $cookies->session = $params->session; $cookies->theme = $params->theme;
+        return $cookies;
     }
     public function raw(array $metadata): void { $this->executeOperation(['method' => 'GET', 'path' => '/items', 'success' => [204]] + $metadata); }
     public function scalar(string $id): void { $this->executeOperation(['method' => 'GET', 'path' => '/{id}', 'success' => [204], 'validation' => ['id' => ['minLength' => 1]], 'parameterContent' => ['path' => ['id' => 'application/json']]], new \SDKGenerator\Runtime\RequestInput(path: ['id' => $id])); }

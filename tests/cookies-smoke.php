@@ -9,11 +9,15 @@ try {
     if (!ctype_digit($port)) { throw new RuntimeException('Missing port.'); }
     $client = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('http://127.0.0.1:' . $port, headers: ['COOKIE' => 'default=base'], securityCredentials: new \SDKGenerator\Runtime\Security\SecurityCredentials(['Session' => 'a+/b==']))) extends \SDKGenerator\Runtime\ApiClient {
         protected const array SECURITY_SCHEMES = ['Session' => ['type' => 'apiKey', 'scheme' => null, 'location' => 'cookie', 'parameterName' => 'session']];
-        public function call(string $method, \SDKGenerator\Runtime\DTO $params): void { $this->executeArguments(['method' => $method, 'path' => '/items', 'success' => [204], 'security' => [['Session' => []]]], parameters: $params); }
+        public function call(string $method, \SDKGenerator\Runtime\DTO $params): void {
+            $cookies = new class extends \SDKGenerator\Runtime\CookieParams { public string $theme; public bool $enabled; public int $count; public string $empty; };
+            foreach (['theme', 'enabled', 'count', 'empty'] as $name) { $cookies->{$name} = $params->{$name}; }
+            $this->executeOperation(['method' => $method, 'path' => '/items', 'success' => [204], 'security' => [['Session' => []]]],
+                new \SDKGenerator\Runtime\RequestInput(query: ['body' => $params->queryBody], headers: ['cookie' => $params->raw],
+                    body: $params->body ?? null, bodyPresent: isset($params->body), cookies: $cookies));
+        }
     };
     $params = new class((object) ['theme' => 'a/b,ñ', 'enabled' => false, 'count' => 0, 'empty' => '', 'queryBody' => 'query body', 'raw' => 'caller=ok']) extends \SDKGenerator\Runtime\DTO {
-        public const bool OPERATION_BODY = true;
-        public const array OPERATION_FIELDS = ['cookie' => ['theme' => 'theme', 'enabled' => 'enabled', 'count' => 'count', 'empty' => 'empty'], 'query' => ['body' => 'queryBody'], 'header' => ['cookie' => 'raw']];
         public string $theme; public bool $enabled; public int $count; public string $empty; public string $queryBody; public string $raw; public \SDKGenerator\Runtime\DTO $body;
     };
     $client->call('GET', $params); $params->body = new class((object) ['name' => 'body name']) extends \SDKGenerator\Runtime\DTO { public string $name; }; $client->call('POST', $params);

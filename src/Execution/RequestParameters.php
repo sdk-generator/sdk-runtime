@@ -122,31 +122,6 @@ final class RequestParameters
         }
     }
 
-    /**
-     * Folds cookie parameters into the Cookie header, next to any Cookie header the caller already set.
-     *
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null> $headers
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null> $cookies
-     * @param array<array-key,mixed> $content Cookie names declared as raw text content.
-     * @return array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null>
-     */
-    public static function withCookies(array $headers, array $cookies, array $content): array
-    {
-        $cookieHeaders = [];
-        foreach ($headers as $name => $value) {
-            if (strcasecmp((string) $name, 'Cookie') === 0) {
-                if ($value !== null) {
-                    if (!is_scalar($value)) { throw new \UnexpectedValueException('Cookie header must be scalar.'); }
-                    $cookieHeaders[$name] = self::stringify($value);
-                }
-                unset($headers[$name]);
-            }
-        }
-        $cookie = CookieHeader::merge($cookieHeaders, ['Cookie' => \SDKGenerator\Runtime\CookieParams::serializeValues($cookies, $content)])['Cookie'] ?? null;
-        if ($cookie !== null) { $headers['Cookie'] = $cookie; }
-        return $headers;
-    }
-
     private static function stringify(string|int|float|bool|null $value): string
     {
         return is_bool($value) ? ($value ? 'true' : 'false') : (string) $value;

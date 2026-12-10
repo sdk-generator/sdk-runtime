@@ -2,16 +2,14 @@
 
 ## Calling operations
 
-Each route becomes a method. Path parameters are plain arguments, the request body is a model, and everything else (query, headers) travels in one optional *parameters* object.
+Each route becomes a method. Path parameters are plain arguments, the request body is a model, and the query, headers and cookies each travel in their own optional object, named after the route and the verb.
 
 ```php
 $users = $client->resource(Users::class);
 
 $user = $users->getById(7);                       // GET /users/7
 
-$params = new GetParams\Users\ById();
-$params->verbose = true;
-$user = $users->getById(7, $params);              // GET /users/7?verbose=true
+$user = $users->getById(7, new Params\Query\Users\ById\Get(verbose: true)); // GET /users/7?verbose=true
 
 $new = new DTOs\NewUser();
 $new->name = 'Ada';

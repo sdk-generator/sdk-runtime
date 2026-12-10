@@ -39,3 +39,7 @@ Behavioral verification before benchmarks: 751 runtime tests / 2,735 assertions,
 
 
 Completed measurement: [all reports and raw evidence](https://github.com/sdk-generator/sdk-generator/blob/4ebf851ac5ac9efe8520183b4ec167cc45647168/benchmark/inputs/results/2026-12-08-owned-serialization/REPORT.md). The large isolated regression is removed; the report retains the Stripe cold-start observation and the existing empty-DTO/global-rule limits. Public Model constructors have not been redesigned.
+
+## Legacy inputs removed
+
+After this review the combined inputs were removed altogether ([D27](DECISIONS.md#d27-one-way-to-execute-an-operation)): the generator emits only the separate input classes, operation metadata no longer repeats query, header and cookie serialization, and `executeInputs()` is the only generated entry point. Findings 3, 5 and 6 and the `OPERATION_FIELDS` observation no longer apply.

@@ -7,24 +7,25 @@ How the values you pass end up in the request. The SDK knows from the API's spec
 | Location | In the method | Example |
 | --- | --- | --- |
 | Path | An argument | `getById(7)` → `/users/7` |
-| Query string | A property of the parameters object | `$params->verbose = true` → `?verbose=true` |
-| Header | A property of the parameters object | `$params->XTrace = 'abc'` → `X-Trace: abc` |
-| Cookie | A property of the parameters object | `$params->theme = 'dark'` → `Cookie: theme=dark` |
-| Body | The model argument, or a property of the parameters object | `post($newUser)` |
+| Query string | The `$query` argument | `new Params\Query\Users\ById\Get(verbose: true)` → `?verbose=true` |
+| Header | The `$headers` argument | `new Headers\Items\Post(XTrace: 'abc')` → `X-Trace: abc` |
+| Cookie | The `$cookies` argument | `new Params\Cookie\Items\Get(theme: 'dark')` → `Cookie: theme=dark` |
+| Body | The `$body` argument | `post($newUser)` |
 
-The parameters object (`GetParams\…` for reads, `PostParams\…` for writes) has one typed property per query, header or cookie value. When an operation has both parameters and a body, the body is the object's `$body` property:
+Each place has its own argument, in that order: path values, `$body`, `$query`, `$headers`, `$cookies`. Each parameter class is named after the route and the verb, and takes its values as named arguments; an argument you leave out is not sent:
 
 ```php
-$params = new PostParams\Items();
-$params->name = 'q';            // query string
-$params->XTrace = 'abc';        // header
-$params->body = $form;          // the request body
-$items->post($params);
+$items->post(
+    $form,                                               // the request body
+    new Params\Query\Items\Post(name: 'q'),              // query string
+    new Headers\Items\Post(XTrace: 'abc'),               // header
+);
+$items->get(headers: new Headers\Items\Get(XTrace: 'abc'));
 ```
 
-A parameter whose schema lists its allowed values is an enum in the SDK (sdk-generator 1.5 and later): `getByState(StateEnum::Open)`, `$params->sort = SortEnum::Desc`. The request carries the case's value (`open`, `desc`), in the path, query string, headers and cookies alike, and a list of enum cases is sent as the list of their values. Older SDKs type these as plain strings or integers, and that keeps working.
+A parameter whose schema lists its allowed values is an enum in the SDK (sdk-generator 1.5 and later): `getByState(StateEnum::Open)`, `new Params\Query\Items\Get(sort: SortEnum::Desc)`. The request carries the case's value (`open`, `desc`), in the path, query string, headers and cookies alike, and a list of enum cases is sent as the list of their values. Older SDKs type these as plain strings or integers, and that keeps working.
 
-Properties you do not set are not sent. Names that are not valid PHP identifiers are mapped (`X-Trace` is `XTrace`, `city-name` is `cityName`); the wire name never changes.
+Properties you do not set are not sent. Names that are not valid PHP identifiers are mapped (`X-Trace` is `XTrace`, `city-name` is `cityName`, with `#[Wire('X-Trace')]` on the property); the wire name never changes.
 
 Everything is percent-encoded for you. Lists and objects in the query, path or headers are written in the style the API declares (comma-separated, space- or pipe-delimited, `deepObject`, label, matrix…); a list or object without a declared style is rejected instead of guessed.
 
@@ -50,9 +51,7 @@ $form = new DTOs\Form();
 $form->name = 'Ada';
 $form->file = new UploadedFile(Utils::streamFor(fopen('avatar.png', 'r')), filesize('avatar.png'), UPLOAD_ERR_OK, 'avatar.png', 'image/png');
 
-$params = new PostParams\Items();
-$params->body = $form;
-$items->post($params);
+$items->post($form);
 ```
 
 The file's own name and type are used (when its type conflicts with what the API declares, the call throws). A file's stream must be readable and seekable, and the same stream cannot back two parts. A field may also take a plain `string` of bytes.
@@ -66,7 +65,7 @@ A raw body may be any readable stream, including one that cannot be rewound (a p
 Cookies reach the server from three places, merged into one `Cookie` header:
 
 1. A `Cookie` header in `Configuration::$headers` (for example `locale=es`);
-2. cookie parameters (`$params->theme = 'dark'`);
+2. cookie parameters (`new Params\Cookie\Items\Get(theme: 'dark')`);
 3. an API key that the API places in a cookie.
 
 ```

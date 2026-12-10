@@ -28,7 +28,7 @@ abstract class Headers extends Param implements \Stringable
      * @param array<array-key,mixed> $values
      * @param array<array-key,'csv'|'ssv'|'tsv'|'pipes'|'object'|'object-explode'> $formats
      * @param array<array-key,'application/json'|'text/plain'> $content
-     * @internal Shared with legacy operation inputs.
+     * @internal Also serializes the header array of a RequestInput.
      * @return array<array-key,string> Parameters that carry a value, as they appear on the wire.
      */
     public static function serializeValues(array $values, array $formats = [], array $content = []): array

@@ -29,7 +29,7 @@ class Client extends ApiClient
     public function create(Order $order): Receipt
     {
         /** @var Receipt $receipt */
-        $receipt = $this->executeBody(self::operation(self::CREATE), $order);
+        $receipt = $this->executeInputs(self::operation(self::CREATE), body: $order);
         return $receipt;
     }
 }
@@ -41,21 +41,22 @@ are `Configuration` options, the same as for a generated SDK ([Transport and ser
 ## 2. The models
 
 A model extends `DTO`. PHP properties are checked where a value is assigned (a PHP 8.4 `set` hook calling `assigning()`),
-against the rules you declare; `WIRE_PROPERTY_MAP` renames properties for the wire:
+against the rules you declare; `#[Wire]` gives a property its name on the wire, in requests and answers alike:
 
 ```php
-use SDKGenerator\Runtime\DTO;
+use SDKGenerator\Runtime\{DTO, Wire};
 
 final class Order extends DTO
 {
     protected const array REQUIRED_FIELDS = ['reference'];
     protected const array VALIDATION = ['reference' => ['pattern' => '^[0-9]{4}[0-9A-Za-z]{0,8}$'], 'cents' => ['minimum' => 0]];
-    protected const array WIRE_PROPERTY_MAP = ['reference' => 'Order_Ref', 'cents' => 'Amount'];
 
+    #[Wire('Order_Ref')]
     public string $reference {
         set { $this->assigning('reference', $value); $this->reference = $value; }
     }
 
+    #[Wire('Amount')]
     public int $cents {
         set { $this->assigning('cents', $value); $this->cents = $value; }
     }
@@ -63,21 +64,20 @@ final class Order extends DTO
 ```
 
 `$order->reference = 'abc'` is refused on that line; `$order->validate()` checks the whole model on demand. An answer is
-read the way the API sent it: only PHP's own type errors refuse a value. The names an API writes in answers go in
-`PROPERTY_MAP` (wire name => property); an answer with a field the model does not declare keeps it in `additionalProperties()`
+read the way the API sent it: only PHP's own type errors refuse a value. An answer with a field the model does not declare keeps it in `additionalProperties()`
 if the model declares `ADDITIONAL_PROPERTIES_TYPE = 'mixed'` (and `ADDITIONAL_PROPERTIES_NULLABLE = true`).
 
 ## 3. Errors and security
 
-An HTTP failure is an `ApiException` (status, headers, decoded body). Declare `'errors' => [422 => '\\Acme\\ProblemDetails']` on an
-operation to decode a failure into a model. Authentication is declared once as `SECURITY_SCHEMES` and given as
+An HTTP failure is an `ApiException` (status, headers, decoded body). Declare `'errorResponses' => [422 => ['type' => '\\Acme\\ProblemDetails']]`
+on an operation to decode a failure into a model (`$exception->error`). Authentication is declared once as `SECURITY_SCHEMES` and given as
 `Configuration::$securityCredentials` ([Authentication](authentication.md)): API keys, basic, bearer, OAuth2 with
 automatic renewal, OpenID Connect, mutual TLS.
 
 ## When the API signs or transforms what it sends
 
 Do it before the call and after it, in your own class, not in the runtime: build the body model, sign it, call
-`executeBody()`, then verify and read the answer. Redsys signs the parameters with a key derived for each operation, and answers
+`executeInputs()`, then verify and read the answer. Redsys signs the parameters with a key derived for each operation, and answers
 with a signed envelope; `Gateway` in redsys-sdk does exactly that around two operations.
 
 ## What a generated SDK adds

@@ -47,17 +47,9 @@ $client = new class($configuration) extends \SDKGenerator\Runtime\ApiClient {
             public string $name;
             public array $ids;
         };
-        $params = new class extends \SDKGenerator\Runtime\DTO {
-            public const bool OPERATION_BODY = true;
-            public const array OPERATION_FIELDS = ['path' => [], 'query' => ['q' => 'q'], 'header' => []];
-            public string $q;
-            public \SDKGenerator\Runtime\DTO $body;
-        };
-        $params->q = 'a b';
-        $params->body = $body;
-        $this->executeArguments(['method' => 'POST', 'path' => '/forms', 'success' => [204],
+        $this->executeOperation(['method' => 'POST', 'path' => '/forms', 'success' => [204],
             'requestMediaType' => 'application/x-www-form-urlencoded', 'bodySerialization' => ['ids' => 'multi']],
-            parameters: $params);
+            new \SDKGenerator\Runtime\RequestInput(query: ['q' => 'a b'], body: $body));
     }
     public function probe(): void
     {

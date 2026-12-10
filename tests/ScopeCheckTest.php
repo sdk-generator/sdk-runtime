@@ -35,7 +35,7 @@ final class ScopedClient extends ApiClient
     /** @param list<array<string, list<string>>> $security */
     public function call(array $security): mixed
     {
-        return $this->executeArguments(['method' => 'GET', 'path' => '/things', 'success' => [204], 'security' => $security]);
+        return $this->executeInputs(['method' => 'GET', 'path' => '/things', 'success' => [204], 'security' => $security]);
     }
 }
 

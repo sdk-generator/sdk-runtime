@@ -18,11 +18,11 @@ use Psr\Http\Message\ResponseInterface;
 final class ResponseSelectionTest extends TestCase {
     public function testExactRangeAndDefaultPrecedenceIncludesEmptyDeclarations(): void {
         $operation = Operation::fromArray(['method' => 'GET', 'path' => '/', 'success' => ['2XX', 'default'],
-            'errors' => [400 => null, '4XX' => User::class, 'default' => Address::class],
+            'errorResponses' => [400 => ['type' => null, 'schemaNullable' => false], '4XX' => ['type' => User::class, 'schemaNullable' => false], 'default' => ['type' => Address::class, 'schemaNullable' => false]],
             'responseTypes' => [204 => ['type' => null, 'schemaNullable' => false], '2XX' => ['type' => User::class, 'schemaNullable' => false], 'default' => ['type' => Address::class, 'schemaNullable' => false]]]);
-        self::assertNull($operation->errorTypeFor(400));
-        self::assertSame(User::class, $operation->errorTypeFor(404));
-        self::assertSame(Address::class, $operation->errorTypeFor(500));
+        self::assertNull($operation->errorResponseFor(400)['type'] ?? null);
+        self::assertSame(User::class, $operation->errorResponseFor(404)['type'] ?? null);
+        self::assertSame(Address::class, $operation->errorResponseFor(500)['type'] ?? null);
         self::assertNull($operation->responseTypeFor(204)['type']);
         self::assertSame(User::class, $operation->responseTypeFor(299)['type']);
         self::assertSame(Address::class, $operation->responseTypeFor(500)['type']);
@@ -44,7 +44,7 @@ final class ResponseSelectionTest extends TestCase {
                     public function fetch(): mixed {
                         return $this->executeOperation(['method' => 'GET', 'path' => '/', 'success' => ['2XX'],
                             'responseTypes' => [201 => ['type' => ResponseInterface::class, 'schemaNullable' => false], 204 => ['type' => null, 'schemaNullable' => false], '2XX' => ['type' => User::class, 'schemaNullable' => false]],
-                            'errors' => [400 => null, '4XX' => User::class, 'default' => Address::class]]);
+                            'errorResponses' => [400 => ['type' => null, 'schemaNullable' => false], '4XX' => ['type' => User::class, 'schemaNullable' => false], 'default' => ['type' => Address::class, 'schemaNullable' => false]]]);
                     }
                 };
                 if ($status >= 400) {

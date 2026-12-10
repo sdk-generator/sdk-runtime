@@ -10,7 +10,22 @@ Models no longer carry maps between PHP and wire names. A property is called lik
 | Path parameters in a `DTO` built from an object: `new ById((object) ['account' => 'acct_1', 'id' => 'ba_1'])` | A `PathParams` class with named arguments, like the query ones: `new ById(account: 'acct_1', id: 'ba_1')` |
 | `Model` held JSON concerns (readOnly/writeOnly, additional properties, discriminator, `MODEL_VALIDATION`) | `Model` holds typed fields and their rules; `DTO` holds what JSON brings. `FormBody` and the parameter classes extend `Model` and serialize themselves |
 
-What to do: regenerate the SDK with the generator of the same major, then rename in your code the properties that ended in `_` (`$model->private_` becomes `$model->private`) and build path parameter groups with named arguments. A class you wrote by hand replaces its `PROPERTY_MAP`/`WIRE_PROPERTY_MAP` with `Wire` attributes. The combined inputs of `--legacy-inputs` (`GetParams`, `PostParams`, `Requests`) still declare `OPERATION_FIELDS` until they are removed.
+What to do: regenerate the SDK with the generator of the same major, then rename in your code the properties that ended in `_` (`$model->private_` becomes `$model->private`) and build path parameter groups with named arguments. A class you wrote by hand replaces its `PROPERTY_MAP`/`WIRE_PROPERTY_MAP` with `Wire` attributes.
+
+# Migrating to a single way of executing (next major)
+
+`ApiClient` runs an operation one way: each place a value travels is its own argument. The combined inputs (`GetParams`, `PostParams`, `Requests`, a `DTO` with `OPERATION_FIELDS` holding query, headers and the body together) are gone, and so is the generator's `--legacy-inputs`.
+
+| Before | Now |
+| --- | --- |
+| `$this->executeArguments($op, path: ['id' => $id], parameters: $params)` | `$this->executeInputs($op, path: ['id' => $id], query: $query, headers: $headers, cookies: $cookies)` |
+| `$this->executeBody($op, $body, path: [...], parameters: $params)` | `$this->executeInputs($op, path: [...], body: $body, query: $query, headers: $headers)` |
+| `$users->getById(7, new GetParams\Users\ById((object) ['verbose' => true, 'X-Trace' => 'a']))` | `$users->getById(7, new Params\Query\Users\ById\Get(verbose: true), new Headers\Users\ById\Get(XTrace: 'a'))` |
+| `'errors' => [404 => Problem::class]` in the operation metadata | `'errorResponses' => [404 => ['type' => Problem::class]]` |
+| `Operation::$errors`, `Operation::errorTypeFor()` | `Operation::$errorResponses` |
+| `ApiClient::executeArguments()`, `ApiClient::executeBody()`, `InputBuilder::build()`, `RequestParameters::withCookies()` | `ApiClient::executeInputs()` (or `executeOperation()` with a `RequestInput`) |
+
+An error status without an entry in `errorResponses` is still an `ApiException`, with `$error` null. What to do: regenerate the SDK, and in your code pass the query, headers and cookies as their own objects (see [Sending data](sending-data.md)). A hand-written client replaces `executeArguments`/`executeBody` with `executeInputs`.
 
 # Migrating collections to typed-array (next major)
 

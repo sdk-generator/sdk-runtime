@@ -15,8 +15,6 @@ class SDKGenerator\Runtime\AnyOf implements JsonSerializable
 abstract class SDKGenerator\Runtime\ApiClient
     const protected SECURITY_SCHEMES
     const protected SERVERS
-    method protected executeArguments(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\DTO|array $path = array ( ), ?SDKGenerator\Runtime\DTO $parameters = NULL, ?SDKGenerator\Runtime\DTO $body = NULL): mixed
-    method protected executeBody(SDKGenerator\Runtime\Operation|array $operation, mixed $body, SDKGenerator\Runtime\DTO|array $path = array ( ), ?SDKGenerator\Runtime\DTO $parameters = NULL): mixed
     method protected executeInputs(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\PathParams|array $path = array ( ), mixed $body = SDKGenerator\Runtime\Omitted::Value, ?SDKGenerator\Runtime\QueryParams $query = NULL, ?SDKGenerator\Runtime\Headers $headers = NULL, ?SDKGenerator\Runtime\CookieParams $cookies = NULL): mixed
     method protected executeOperation(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\RequestInput $input = \SDKGenerator\Runtime\RequestInput::__set_state(array( 'bodyPresent' => false, 'path' => array ( ), 'query' => array ( ), 'headers' => array ( ), 'body' => NULL, 'cookies' => NULL, ))): mixed
     method protected static operation(array $spec): SDKGenerator\Runtime\Operation
@@ -74,7 +72,6 @@ class SDKGenerator\Runtime\DTO extends SDKGenerator\Runtime\Model implements Jso
     method protected checkModelRules(array $fields, string $mode): void
     method protected fields(): array
     method protected fieldsNotIn(string $mode): array
-    method protected isParameter(string $field): bool
     method protected validateConstructionInput(object $json): void
     method public __construct(?object $json = NULL)
     method public __toString(): string
@@ -149,7 +146,6 @@ final readonly class SDKGenerator\Runtime\Operation
     const public DEFAULTS
     const public STREAMING_ENCODINGS
     method public errorResponseFor(int $status, ?string $contentType = NULL): ?array
-    method public errorTypeFor(int $status): ?string
     method public responseHeadersFor(int $status): array
     method public responseTypeFor(int $status, ?string $contentType = NULL): ?array
     method public static fromArray(array $spec): self
@@ -161,7 +157,6 @@ final readonly class SDKGenerator\Runtime\Operation
     property public readonly array $bodyParts
     property public readonly array $bodySerialization
     property public readonly array $errorResponses
-    property public readonly array $errors
     property public readonly array $headerSerialization
     property public readonly array $parameterContent
     property public readonly array $pathAllowReserved

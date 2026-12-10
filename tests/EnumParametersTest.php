@@ -5,7 +5,6 @@ namespace SDKGenerator\Runtime\Tests;
 
 use SDKGenerator\Runtime\ApiClient;
 use SDKGenerator\Runtime\Configuration;
-use SDKGenerator\Runtime\DTO;
 use SDKGenerator\Runtime\Transport\HttpResponse;
 use SDKGenerator\Runtime\Transport\TransportInterface;
 use PHPUnit\Framework\TestCase;
@@ -13,20 +12,25 @@ use PHPUnit\Framework\TestCase;
 enum ParameterStatus: string { case Open = 'open'; case Closed = 'closed'; }
 enum ParameterLevel: int { case Low = 1; case High = 2; }
 
-final class EnumQueryParams extends DTO
+final class EnumPath extends \SDKGenerator\Runtime\PathParams
 {
-    public const array OPERATION_FIELDS = [
-        'path' => ['state' => 'state'],
-        'query' => ['status' => 'status', 'level' => 'level', 'tags' => 'tags'],
-        'header' => ['X-Status' => 'xStatus'],
-        'cookie' => ['mode' => 'mode'],
-    ];
     public ParameterStatus $state;
+}
+final class EnumQuery extends \SDKGenerator\Runtime\QueryParams
+{
+    protected const array SERIALIZATION = ['tags' => 'multi'];
     public ?ParameterStatus $status;
     public ?ParameterLevel $level;
     /** @var list<ParameterStatus> */
     public array $tags;
+}
+final class EnumHeaders extends \SDKGenerator\Runtime\Headers
+{
+    #[\SDKGenerator\Runtime\Wire('X-Status')]
     public ?ParameterStatus $xStatus;
+}
+final class EnumCookies extends \SDKGenerator\Runtime\CookieParams
+{
     public ?ParameterLevel $mode;
 }
 
@@ -52,14 +56,14 @@ final class EnumParametersTest extends TestCase
         $configuration->transport = $transport;
         $client = new class($configuration) extends ApiClient {
             /** @param array<string, mixed> $spec */
-            public function call(array $spec, EnumQueryParams $params): mixed
+            public function call(array $spec, EnumPath $path, EnumQuery $query, EnumHeaders $headers, EnumCookies $cookies): mixed
             {
-                return $this->executeArguments($spec, $params, $params);
+                return $this->executeInputs($spec, $path, query: $query, headers: $headers, cookies: $cookies);
             }
             /** @param array<string, mixed> $spec @param array<string, mixed> $path */
             public function callPath(array $spec, array $path): mixed
             {
-                return $this->executeArguments($spec, $path);
+                return $this->executeInputs($spec, $path);
             }
         };
         return [$client, $transport];
@@ -68,15 +72,18 @@ final class EnumParametersTest extends TestCase
     public function testEveryLocationAcceptsEnumCases(): void
     {
         [$client, $transport] = self::client();
-        $params = new EnumQueryParams();
-        $params->state = ParameterStatus::Open;
-        $params->status = ParameterStatus::Closed;
-        $params->level = ParameterLevel::High;
-        $params->tags = [ParameterStatus::Open, ParameterStatus::Closed];
-        $params->xStatus = ParameterStatus::Closed;
-        $params->mode = ParameterLevel::Low;
+        $path = new EnumPath();
+        $path->state = ParameterStatus::Open;
+        $query = new EnumQuery();
+        $query->status = ParameterStatus::Closed;
+        $query->level = ParameterLevel::High;
+        $query->tags = [ParameterStatus::Open, ParameterStatus::Closed];
+        $headers = new EnumHeaders();
+        $headers->xStatus = ParameterStatus::Closed;
+        $cookies = new EnumCookies();
+        $cookies->mode = ParameterLevel::Low;
 
-        $client->call(self::SPEC, $params);
+        $client->call(self::SPEC, $path, $query, $headers, $cookies);
 
         [$method, $url, $headers] = $transport->sent[0];
         self::assertSame('GET', $method);

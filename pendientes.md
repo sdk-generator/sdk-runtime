@@ -93,4 +93,4 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 | 2026-11-25 | Limpieza de ramas y PR de los tres repos principales; el PR #39 (1.12.2) se integra en la 1.13.0. | Limpieza |
 | 2026-12-04 | Cabecera al día con la 2.0.0; fuera lo ya hecho (rama por defecto de redsys-sdk es `main`; `ci/verify-published.php` pasó en la release 2.0.0 del generador); weather.gov, arreglado a medias. | Recopilación de pendientes |
 
-- Separate operation inputs: coordinate the runtime 2.1 release with the generator's separate inputs by default after paired validation and benchmark review. Audit scripts support both default and legacy query models; after publishing, replace candidate aliases in release checks with the stable dependency.
+- Single execution path (`executeInputs()`, D27): release it as 3.0.0 before generator 4.0.0, then replace candidate aliases in release checks with the stable dependency. The combined inputs and `executeArguments()`/`executeBody()` are gone.

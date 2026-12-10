@@ -16,7 +16,12 @@ final class RequestBodiesTest extends TestCase {
         return new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('https://example.test', transport: $transport)) extends ApiClient {
             public function post(mixed $body, array $contract, bool $present = true, ?DTO $params = null): mixed {
                 $spec = ['method' => 'POST', 'path' => '/items/{id}', 'requestMediaType' => 'application/problem+json', 'requestBody' => $contract];
-                return $present ? $this->executeBody($spec, $body, ['id' => 7], $params) : $this->executeArguments($spec, ['id' => 7], $params);
+                $query = [];
+                if ($params !== null) {
+                    $values = $params->initializedProperties();
+                    $present = array_key_exists('body', $values); $body = $values['body'] ?? null; $query = ['body' => $values['queryBody'] ?? null];
+                }
+                return $this->executeOperation($spec, new \SDKGenerator\Runtime\RequestInput(path: ['id' => 7], query: $query, body: $body, bodyPresent: $present));
             }
         };
     }
@@ -57,8 +62,6 @@ final class RequestBodiesTest extends TestCase {
         $transport = new FakeTransport(new HttpResponse(200, '', []));
         $client = $this->client($transport);
         $params = new class((object) ['queryBody' => 'separate']) extends DTO {
-            public const array OPERATION_FIELDS = ['query' => ['body' => 'queryBody']];
-            public const bool OPERATION_BODY = true;
             public ?string $queryBody;
             public ?array $body;
         };
