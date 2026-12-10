@@ -223,6 +223,34 @@ final class Hydrator
         return $models;
     }
 
+    /**
+     * A list of plain scalars from a JSON member, as the collection $class, or null when $value is not a list of $type (the
+     * general path then converts it or refuses it). A generated model calls it for each of its lists of scalars. A list read
+     * from an answer is built with `trusted()`, since every item was just checked; anything else is built with the
+     * constructor, which also checks the collection's item rules.
+     *
+     * @template T of TypedArray<mixed>
+     * @param class-string<T> $class
+     * @param 'string'|'int'|'float'|'bool' $type
+     * @return T|null
+     */
+    public static function scalars(mixed $value, string $class, string $type): ?TypedArray
+    {
+        if (!is_array($value) || !array_is_list($value)) {
+            return null;
+        }
+        $accepted = match ($type) {
+            'string' => array_all($value, static fn (mixed $item): bool => is_string($item)),
+            'int' => array_all($value, static fn (mixed $item): bool => is_int($item)),
+            'float' => array_all($value, static fn (mixed $item): bool => is_float($item)),
+            'bool' => array_all($value, static fn (mixed $item): bool => is_bool($item)),
+        };
+        if (!$accepted) {
+            return null;
+        }
+        return Model::isReadingResponse() ? $class::trusted($value) : new $class($value);
+    }
+
     /** @param list<string> $types */
     private static function nativeUnion(mixed $value, array $types, bool $nullable, string $where): mixed
     {
