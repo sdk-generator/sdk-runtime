@@ -8,6 +8,7 @@ use SDKGenerator\Runtime\DTO;
 use SDKGenerator\Runtime\FormBody;
 use SDKGenerator\Runtime\FormSerializer;
 use SDKGenerator\Runtime\Headers;
+use SDKGenerator\Runtime\JsonHydrator;
 use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\QueryParams;
 
@@ -48,6 +49,29 @@ final class InputModelsTest extends TestCase
         self::assertNotInstanceOf(\JsonSerializable::class, $body);
         self::assertSame('email=a%40b.com&address%5Bcity%5D=Madrid', FormSerializer::encode($body, ['address' => 'nested']));
         self::assertArrayNotHasKey('name', $body->initializedProperties());
+    }
+
+    public function testAFormBodyKeepsModelAsItsDirectParent(): void
+    {
+        self::assertSame(Model::class, get_parent_class(FormBody::class));
+    }
+
+    public function testAPlainModelIsNotAJsonHydrationTarget(): void
+    {
+        $model = new class extends Model {
+            public string $name;
+        };
+        self::assertFalse(method_exists(Model::class, 'assignMember'));
+        $this->expectException(\UnexpectedValueException::class);
+        JsonHydrator::decode('{"name":"Ada"}', $model::class);
+    }
+
+    public function testAFormDoesNotHydrateAnObjectIntoADtoField(): void
+    {
+        $this->expectException(\TypeError::class);
+        new class(address: (object) ['city' => 'Madrid']) extends FormBody {
+            public DTO $address;
+        };
     }
 
     public function testFormBodiesStillEnforceRequiredFields(): void

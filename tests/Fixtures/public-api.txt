@@ -124,13 +124,11 @@ class SDKGenerator\Runtime\Map implements ArrayAccess, Countable, IteratorAggreg
 abstract class SDKGenerator\Runtime\Model
     const protected REQUIRED_FIELDS
     const protected VALIDATION
-    method protected assignMember(string $name, mixed $value): void
     method protected checkModelRules(array $fields, string $mode): void
     method protected fields(): array
     method protected fieldsNotIn(string $mode): array
     method protected final assigning(string $field, mixed $value): void
     method protected isParameter(string $field): bool
-    method protected propertyFor(string $wireName): ?string
     method protected validateWithMode(string $mode): void
     method public validate(): void
 

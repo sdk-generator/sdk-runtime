@@ -47,16 +47,20 @@ final class Wire
     }
 
     /**
-     * The PHP property a wire name is read into.
+     * The declared property for a wire name. An alias is accepted under its wire spelling.
      *
      * @internal Used by the runtime itself; not covered by the backward-compatibility promise.
-     * @param class-string $class
      */
-    public static function property(string $class, string $wireName): string
+    public static function property(object $model, string $wireName): ?string
     {
+        $class = $model::class;
         if (!isset(self::$propertyNames[$class])) {
             self::names($class);
         }
-        return self::$propertyNames[$class][$wireName] ?? $wireName;
+        $property = self::$propertyNames[$class][$wireName] ?? $wireName;
+        if (!property_exists($model, $property) || ($property === $wireName && isset(self::$wireNames[$class][$property]))) {
+            return null;
+        }
+        return $property;
     }
 }

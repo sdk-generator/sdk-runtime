@@ -27,34 +27,6 @@ abstract class Model
     private static int $tolerant = 0;
 
     /**
-     * Sets one member of a decoded object on the model: the property it names, through its wire name.
-     * A generated model overrides this with a `match` that converts the common cases inline, and hands every other
-     * member to `parent::assignMember()`, which converts it to the property's type.
-     *
-     * Generator contract (docs/PUBLIC_API.md, tier 2): generated models call it, so it stays within a major version.
-     * Applications do not call it.
-     */
-    protected function assignMember(string $name, mixed $value): void
-    {
-        $property = $this->propertyFor($name);
-        if ($property !== null) {
-            $this->{$property} = Hydrator::hydrateProperty($this, $property, $value, static::class . "::$name");
-        } elseif (self::$tolerant === 0) {
-            throw new \InvalidArgumentException('Unknown property ' . static::class . "::$name.");
-        }
-    }
-
-    /** The public property a wire name is read into, or null when the model declares none. */
-    protected function propertyFor(string $wireName): ?string
-    {
-        $property = Wire::property(static::class, $wireName);
-        if (!property_exists($this, $property) || (isset(Wire::names(static::class)[$property]) && $property === $wireName)) {
-            return null;
-        }
-        return $property;
-    }
-
-    /**
      * Runs $work reading an API's answer: the answer is trusted, so no rule, required field or model check runs
      * (PHP's own type errors and enum `from()` still refuse a value that does not fit), and a property the model does
      * not declare is ignored, so an API that adds a field does not break clients generated before it.

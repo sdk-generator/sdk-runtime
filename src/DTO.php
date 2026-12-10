@@ -57,11 +57,15 @@ class DTO extends Model implements \JsonSerializable, \Stringable
         }
     }
 
-    /** A member the model does not declare is an additional property, when the schema allows them. */
+    /**
+     * Hydrate one JSON member. Generated DTOs may handle known types directly and call this method for the rest.
+     * This is part of the generator contract.
+     */
     protected function assignMember(string $name, mixed $value): void
     {
-        if ($this->propertyFor($name) !== null) {
-            parent::assignMember($name, $value);
+        $property = Wire::property($this, $name);
+        if ($property !== null) {
+            $this->{$property} = Hydrator::hydrateProperty($this, $property, $value, static::class . "::$name");
         } elseif (!self::isReadingResponse() || defined(static::class . '::ADDITIONAL_PROPERTIES_TYPE')) {
             AdditionalPropertyStore::put($this, $name, $this->hydrateAdditional($value, static::class . "::$name"));
         }
@@ -82,7 +86,7 @@ class DTO extends Model implements \JsonSerializable, \Stringable
 
     public function setAdditionalProperty(string $name, mixed $value): void
     {
-        if ($this->propertyFor($name) !== null || property_exists($this, $name)) {
+        if (Wire::property($this, $name) !== null || property_exists($this, $name)) {
             throw new \InvalidArgumentException('Property ' . static::class . "::$name is declared; assign it directly.");
         }
         if (!defined(static::class . '::ADDITIONAL_PROPERTIES_TYPE')) {
