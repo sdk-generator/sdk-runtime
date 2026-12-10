@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * Form fields share the query expansion rules, with HTML form percent-encoding.
  *
@@ -23,7 +25,7 @@ final class FormSerializer
                 : ($value instanceof \stdClass && in_array($formats[$name] ?? null, ['form-object', 'form-object-explode', 'deepObject'], true)
                     ? $value : self::field($value));
         }
-        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $fields A `nested` field is any JSON value, which the query serializer reads as such. */
+        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $fields A `nested` field is any JSON value, which the query serializer reads as such. */
         return QuerySerializer::encode($fields, $formats, PHP_QUERY_RFC1738);
     }
 

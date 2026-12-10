@@ -18,8 +18,8 @@ try {
     $map = new class((object) ['one' => 1]) extends \SDKGenerator\Runtime\Map {
         protected const string VALUE_TYPE = 'int'; protected const array VALUE_VALIDATION = ['minimum' => 0];
     };
-    $list = new class([1]) extends \SDKGenerator\Runtime\TypedArray {
-        protected string $expected_type = 'integer'; protected const array ITEM_VALIDATION = ['minimum' => 0];
+    $list = new class([1]) extends \TypedArray\TypedArray {
+        protected string $expected_type = 'integer'; protected array $item_rules = ['minimum' => 0];
     };
     $resource = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('http://127.0.0.1:' . $port)) extends \SDKGenerator\Runtime\ApiClient {
         public array $descriptors;
@@ -48,7 +48,7 @@ try {
         catch (\SDKGenerator\Runtime\ApiException $error) {
             if ($error->getCode() !== $status || $error->getPrevious() !== null) { throw new RuntimeException('HTTP status or valid error decoding changed.'); }
             $value = $error->payload;
-            if ($value instanceof \SDKGenerator\Runtime\TypedArray || $value instanceof \SDKGenerator\Runtime\Map) { $value = iterator_to_array($value); }
+            if ($value instanceof \TypedArray\TypedArray || $value instanceof \SDKGenerator\Runtime\Map) { $value = iterator_to_array($value); }
             elseif ($value instanceof \BackedEnum) { $value = $value->value; }
             elseif ($value instanceof \SDKGenerator\Runtime\AnyOf) { $value = $value->matchedVariants()[0]; }
             elseif ($value instanceof \SDKGenerator\Runtime\DTO) { $dto = $value; $value = (array) $value->jsonSerializeForResponse(); }

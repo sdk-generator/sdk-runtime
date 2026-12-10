@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * Fields, validation and serialization shared by models and operation inputs.
  * Models declare fields and REQUIRED_FIELDS; behavior is inherited once.
@@ -351,7 +353,7 @@ abstract class Model
         } elseif ($value instanceof AnyOf) {
             $value->validateForMode($mode);
         } elseif ($value instanceof TypedArray || is_array($value)) {
-            if ($value instanceof TypedArray) { $value->validateForMode($mode); }
+            // A collection checks its own items' type and rules on every write; what is left is what they contain.
             foreach ($value as $item) {
                 if (is_object($item) || is_array($item)) {
                     self::validateNestedValue($item, $mode);

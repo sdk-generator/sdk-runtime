@@ -459,12 +459,3 @@ final readonly class SDKGenerator\Runtime\Transport\RetryPolicy
 
 interface SDKGenerator\Runtime\Transport\TransportInterface
     method public send(string $method, string $url, array $headers, ?string $body): SDKGenerator\Runtime\Transport\HttpResponse
-
-class SDKGenerator\Runtime\TypedArray extends TypedArray\TypedArray
-    const protected COLLECTION_VALIDATION
-    const protected ITEM_VALIDATION
-    method public __construct(array $items = array ( ))
-    method public __toString(): string
-    method public append(mixed $value): void
-    method public getExpectedType(): string
-    method public offsetSet(mixed $key, mixed $value): void

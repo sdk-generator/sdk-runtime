@@ -13,7 +13,7 @@ use Psr\Http\Message\StreamInterface;
 final readonly class PreparedRequest
 {
     /**
-     * @param \SDKGenerator\Runtime\QueryParams|array<string, scalar|list<scalar>|\SDKGenerator\Runtime\Model|\SDKGenerator\Runtime\Map|\SDKGenerator\Runtime\TypedArray|\stdClass|null> $query
+     * @param \SDKGenerator\Runtime\QueryParams|array<string, scalar|list<scalar>|\SDKGenerator\Runtime\Model|\SDKGenerator\Runtime\Map|\TypedArray\TypedArray<mixed>|\stdClass|null> $query
      * @param array<array-key,string> $headers
      */
     public function __construct(

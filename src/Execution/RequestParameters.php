@@ -12,7 +12,7 @@ use SDKGenerator\Runtime\QueryParams;
 use SDKGenerator\Runtime\QuerySerializer;
 use SDKGenerator\Runtime\ParameterStyles;
 use SDKGenerator\Runtime\RequestInput;
-use SDKGenerator\Runtime\TypedArray;
+use TypedArray\TypedArray;
 
 /**
  * Path, query and header values of a call: validated, serialized as the operation declares, and ready for the wire.
@@ -22,7 +22,7 @@ use SDKGenerator\Runtime\TypedArray;
 final class RequestParameters
 {
     /**
-     * @return array{path: string, query: QueryParams|array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass>, headers: array<array-key,string>}
+     * @return array{path: string, query: QueryParams|array<string, scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass>, headers: array<array-key,string>}
      */
     public static function prepare(Operation $spec, RequestInput $input): array
     {
@@ -49,7 +49,7 @@ final class RequestParameters
         ];
     }
 
-    /** @param array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $pathParameters */
+    /** @param array<string,scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $pathParameters */
     private static function expandPath(Operation $spec, array $pathParameters): string
     {
         $path = $spec->path;
@@ -97,9 +97,9 @@ final class RequestParameters
     }
 
     /**
-     * @param array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $parameters
+     * @param array<string,scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $parameters
      * @param array<array-key,'application/json'|'text/plain'> $formats
-     * @return array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null>
+     * @return array<string,scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null>
      */
     private static function contentParameters(array $parameters, array $formats, bool $header = false): array
     {
@@ -125,10 +125,10 @@ final class RequestParameters
     /**
      * Folds cookie parameters into the Cookie header, next to any Cookie header the caller already set.
      *
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $headers
-     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null> $cookies
+     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null> $headers
+     * @param array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null> $cookies
      * @param array<array-key,mixed> $content Cookie names declared as raw text content.
-     * @return array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>
+     * @return array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null>
      */
     public static function withCookies(array $headers, array $cookies, array $content): array
     {

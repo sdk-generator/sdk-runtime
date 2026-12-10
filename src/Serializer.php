@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * Turns already validated models, collections, maps and unions back into JSON-ready values.
  * The mode ('request', 'response' or 'neutral') selects which directional fields are omitted.

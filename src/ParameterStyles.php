@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * How path and header parameters, and parameters carried as media (`content`), are written: simple lists and
  * objects, label and matrix path styles, JSON and plain text. Query strings are QuerySerializer's job.

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * Converts decoded JSON values into the PHP types a model declares.
  * One entry point serves properties, collection items, map values and union branches.
@@ -139,7 +141,7 @@ final class Hydrator
             return self::enum($value, $kind, $where);
         }
         if ($classKind === 'collection') {
-            /** @var class-string<TypedArray> $kind */
+            /** @var class-string<TypedArray<mixed>> $kind */
             return self::collection($value, $kind, $where);
         }
         if ($classKind === 'model') {
@@ -265,7 +267,10 @@ final class Hydrator
         return $value;
     }
 
-    /** @param class-string<TypedArray> $kind */
+    /**
+     * @param class-string<TypedArray<mixed>> $kind
+     * @return TypedArray<mixed>
+     */
     private static function collection(mixed $value, string $kind, string $where): TypedArray
     {
         if ($value instanceof $kind) {
@@ -278,11 +283,13 @@ final class Hydrator
         if (!is_array($value) || !array_is_list($value)) {
             throw new \UnexpectedValueException("Expected a JSON array at $where.");
         }
-        $expectedType = self::$expectedTypes[$kind] ??= (new $kind())->getExpectedType();
+        $expectedType = self::$expectedTypes[$kind] ??= $kind::trusted()->getExpectedType();
         $items = [];
         foreach ($value as $index => $item) {
             $items[] = self::hydrate($item, $expectedType, false, $where . "[$index]");
         }
-        return new $kind($items);
+        // Each item was just built with its exact type. An answer is trusted, so its items are not checked again;
+        // anything else is checked by the collection, type and rules alike.
+        return Model::isReadingResponse() ? $kind::trusted($items) : new $kind($items);
     }
 }

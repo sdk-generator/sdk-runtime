@@ -5,7 +5,7 @@ namespace SDKGenerator\Runtime\Tests;
 use SDKGenerator\Runtime\Constraints;
 use SDKGenerator\Runtime\DTO;
 use SDKGenerator\Runtime\Map;
-use SDKGenerator\Runtime\TypedArray;
+use TypedArray\TypedArray;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaRulesBlockTest extends TestCase {
@@ -41,12 +41,10 @@ final class SchemaRulesBlockTest extends TestCase {
     public function testCollectionAndMapConstraintsAreRecheckedAfterMutations(): void {
         $values = new class([1, 2]) extends TypedArray {
             protected string $expected_type = 'integer';
-            protected const array COLLECTION_VALIDATION = ['minItems' => 2, 'uniqueItems' => true];
+            protected array $array_rules = ['minItems' => 2, 'uniqueItems' => true];
         };
-        self::assertSame('[1,2]', (string) $values);
-        $values[] = 1;
-        try { DTO::validateNestedValue($values, 'request'); self::fail('Duplicate collection mutation accepted.'); }
-        catch (\UnexpectedValueException) { self::assertTrue(true); }
+        try { $values[] = 1; self::fail('Duplicate collection mutation accepted.'); }
+        catch (\TypedArray\RuleViolation) { self::assertSame([1, 2], $values->toArray()); }
         $map = new class((object) ['first' => 1]) extends Map {
             protected const string VALUE_TYPE = 'int';
             protected const array MAP_VALIDATION = ['minProperties' => 1, 'maxProperties' => 2];
@@ -58,11 +56,10 @@ final class SchemaRulesBlockTest extends TestCase {
     public function testInheritedArrayObjectMutationsCannotBypassItemRules(): void {
         $values = new class([2, 4]) extends TypedArray {
             protected string $expected_type = 'integer';
-            protected const array ITEM_VALIDATION = ['multipleOf' => 2];
+            protected array $item_rules = ['multipleOf' => 2];
         };
+        $this->expectException(\TypedArray\RuleViolation::class);
         $values->exchangeArray([3]);
-        $this->expectException(\UnexpectedValueException::class);
-        DTO::validateNestedValue($values, 'request');
     }
     public function testTheRulesOfAScalarResponseAreNotAppliedTheAnswerIsTrusted(): void {
         foreach ([false, true] as $statusMap) {

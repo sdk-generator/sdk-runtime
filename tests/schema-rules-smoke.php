@@ -29,12 +29,11 @@ try {
     if ($client->submit($body)->tag !== 7 || $client->scalar() !== 0.3) { throw new RuntimeException('Wrong hydrated response.'); }
     // The answer is trusted: a value outside the rules of its schema is returned as it came.
     if ($client->scalar(true) === null) { throw new RuntimeException('A scalar answer outside its rules was not read.'); }
-    $prototype = new class([1, 2]) extends \SDKGenerator\Runtime\TypedArray { protected string $expected_type = 'integer'; protected const array COLLECTION_VALIDATION = ['uniqueItems' => true]; };
-    $collection = $client->collection($prototype::class); $collection[] = 1;
-    try { $collection->validateForMode(); throw new RuntimeException('Invalid collection mutation accepted.'); } catch (UnexpectedValueException) {}
-    $items = new class([2, 4]) extends \SDKGenerator\Runtime\TypedArray { protected string $expected_type = 'integer'; protected const array ITEM_VALIDATION = ['multipleOf' => 2]; };
-    $items->exchangeArray([3]);
-    try { \SDKGenerator\Runtime\DTO::validateNestedValue($items, 'request'); throw new RuntimeException('Inherited collection mutation bypassed item rules.'); } catch (UnexpectedValueException) {}
+    $prototype = new class([1, 2]) extends \TypedArray\TypedArray { protected string $expected_type = 'integer'; protected array $array_rules = ['uniqueItems' => true]; };
+    $collection = $client->collection($prototype::class);
+    try { $collection[] = 1; throw new RuntimeException('Invalid collection mutation accepted.'); } catch (\TypedArray\RuleViolation) {}
+    $items = new class([2, 4]) extends \TypedArray\TypedArray { protected string $expected_type = 'integer'; protected array $item_rules = ['multipleOf' => 2]; };
+    try { $items->exchangeArray([3]); throw new RuntimeException('Inherited collection mutation bypassed item rules.'); } catch (\TypedArray\RuleViolation) {}
     // A call only serializes: a value that breaks a rule after the model was built is sent as it is.
     $body->tag = 8;
     $client->submit($body);

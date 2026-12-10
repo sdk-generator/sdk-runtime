@@ -7,7 +7,7 @@ use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\Map;
 use SDKGenerator\Runtime\Operation;
 use SDKGenerator\Runtime\RequestInput;
-use SDKGenerator\Runtime\TypedArray;
+use TypedArray\TypedArray;
 
 /**
  * Turns what a generated method receives (path values, a parameter object, a body) into a RequestInput.
@@ -17,12 +17,12 @@ use SDKGenerator\Runtime\TypedArray;
 final class InputBuilder
 {
     /**
-     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray|\stdClass|null>|Model $path Path values by name (an enum case stands for its value), or a parameter object that declares them.
+     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null>|Model $path Path values by name (an enum case stands for its value), or a parameter object that declares them.
      * @param ?Model $parameters Object holding the query, header, cookie and (optionally) body values.
      */
     public static function build(Operation $spec, array|Model $path, ?Model $parameters, mixed $body, bool $bodyPresent): RequestInput
     {
-        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $pathValues */
+        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $pathValues */
         $pathValues = $path instanceof Model ? self::operationFields($path)['path'] : array_map(self::plain(...), $path);
         $query = [];
         $headers = [];
@@ -41,7 +41,7 @@ final class InputBuilder
 
     /**
      * Keep typed inputs intact until request preparation calls their own serializers.
-     * @param array<string,scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray|\stdClass|null>|Model $path
+     * @param array<string,scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null>|Model $path
      */
     public static function separate(
         array|Model $path,
@@ -50,7 +50,7 @@ final class InputBuilder
         ?\SDKGenerator\Runtime\Headers $headers,
         ?\SDKGenerator\Runtime\CookieParams $cookies,
     ): RequestInput {
-        /** @var array<string,scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $pathValues */
+        /** @var array<string,scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $pathValues */
         $pathValues = $path instanceof Model ? self::operationFields($path)['path'] : array_map(self::plain(...), $path);
         $present = $body !== \SDKGenerator\Runtime\Omitted::Value;
         return new RequestInput($pathValues, $query ?? [], $headers ?? [], $present ? $body : null, $present, $cookies);
@@ -61,10 +61,10 @@ final class InputBuilder
      * Shared runtime Model validation checks required and nested fields.
      *
      * @return array{
-     *   path:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
-     *   query:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
-     *   header:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
-     *   cookie:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray|null>,
+     *   path:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null>,
+     *   query:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null>,
+     *   header:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null>,
+     *   cookie:array<string,bool|float|int|string|list<bool|float|int|string>|Model|Map|TypedArray<mixed>|null>,
      *   body:mixed, bodyPresent:bool
      * }
      */
