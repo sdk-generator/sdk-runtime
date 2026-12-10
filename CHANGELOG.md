@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - **Breaking:** `SDKGenerator\Runtime\TypedArray` is removed. Collections extend `\TypedArray\TypedArray` from typed-array `^1.5.0`, which checks item rules (`$item_rules`) and list rules (`$array_rules`) on every write and throws `\TypedArray\RuleViolation`. The hydrator builds collections from answers with `trusted()`. `ITEM_VALIDATION` and `COLLECTION_VALIDATION` are gone, and a collection no longer casts to its JSON. See [migrating](docs/MIGRATING.md).
+- Add `Hydrator::scalars($value, $class, $type)`: a list of plain scalars as the collection `$class`, or null when it is not one, built with `trusted()` when reading an answer. Generated models call it for their lists of scalars.
+- The `items` rule also checks a collection's items (for item rules typed-array does not check, such as `format`).
 
 ## [2.1.0] — 2026-12-08
 
