@@ -16,7 +16,6 @@ final class InputModelsTest extends TestCase
     public function testAnUninitializedParameterAndExplicitNullRemainDistinct(): void
     {
         $query = new class extends QueryParams {
-            public const array OPERATION_FIELDS = ['query' => ['email' => 'email']];
             public ?string $email;
         };
         self::assertInstanceOf(Model::class, $query);
@@ -33,8 +32,7 @@ final class InputModelsTest extends TestCase
     public function testHeaderNamesUseTheirWireMapping(): void
     {
         $headers = new class extends Headers {
-            public const array OPERATION_FIELDS = ['header' => ['on-behalf-of' => 'onBehalfOf']];
-            public string $onBehalfOf = 'subuser1';
+            #[\SDKGenerator\Runtime\Wire('on-behalf-of')] public string $onBehalfOf = 'subuser1';
         };
         self::assertSame(['on-behalf-of' => 'subuser1'], $headers->toArray());
     }

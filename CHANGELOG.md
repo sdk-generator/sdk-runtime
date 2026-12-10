@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Breaking:** `PROPERTY_MAP` and `WIRE_PROPERTY_MAP` are gone. A property is named like its wire field, reserved words included; a name that cannot be a PHP identifier carries `#[Wire('X-Mode')]` (new `SDKGenerator\Runtime\Wire`, read once per class by reflection). See [migrating](docs/MIGRATING.md) and [field names](docs/using-an-sdk.md#field-names).
+- **Breaking:** `Model` holds typed fields and rules only (`REQUIRED_FIELDS`, `VALIDATION`, assignment hooks, `validate()`). Everything JSON brings moved to `DTO`: readOnly and writeOnly fields, additional properties, discriminators, `MODEL_VALIDATION`, `validateForRequest()`/`validateForResponse()` and the JSON serializers. `FormBody` serializes its own fields (`serializeForRequest()`); `FormSerializer` and `MultipartSerializer` take a `DTO` or a `FormBody`.
+- **Breaking:** parameter classes (`Param`, `QueryParams`, `Headers`, `CookieParams`) no longer read `OPERATION_FIELDS`: each holds one location and gives its values under their wire names. New `PathParams` for path parameter groups; `ApiClient::executeInputs()` takes one (or an array). Legacy combined inputs (`DTO` with `OPERATION_FIELDS`) still work through `executeArguments()`/`executeBody()`.
+
 - **Breaking:** `SDKGenerator\Runtime\TypedArray` is removed. Collections extend `\TypedArray\TypedArray` from typed-array `^1.5.0`, which checks item rules (`$item_rules`) and list rules (`$array_rules`) on every write and throws `\TypedArray\RuleViolation`. The hydrator builds collections from answers with `trusted()`. `ITEM_VALIDATION` and `COLLECTION_VALIDATION` are gone, and a collection no longer casts to its JSON. See [migrating](docs/MIGRATING.md).
 - Add `Hydrator::scalars($value, $class, $type)`: a list of plain scalars as the collection `$class`, or null when it is not one, built with `trusted()` when reading an answer. Generated models call it for their lists of scalars.
 - The `items` rule also checks a collection's items (for item rules typed-array does not check, such as `format`).

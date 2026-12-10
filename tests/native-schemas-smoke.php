@@ -8,10 +8,9 @@ try {
     stream_set_timeout($pipes[1], 15); $port = trim((string) fgets($pipes[1]));
     if (!ctype_digit($port)) { throw new RuntimeException('Missing port.'); }
     $prototype = new class((object) ['id' => 1, 'value' => 'valid', 'open' => (object) ['nested' => [true, null]], 'nullOnly' => null, 'items' => [1, 'text', null], 'empty' => []]) extends \SDKGenerator\Runtime\DTO {
-        public const array REQUIRED_FIELDS = ['id', 'value', 'open', 'nullOnly', 'items', 'empty_'];
-        protected const array PROPERTY_MAP = ['empty' => 'empty_']; protected const array WIRE_PROPERTY_MAP = ['empty_' => 'empty'];
-        protected const array VALIDATION = ['id' => ['minimum' => 0], 'value' => ['schema' => ['type' => ['string', 'integer', 'boolean', 'null'], 'minLength' => 2, 'minimum' => 0]], 'open' => ['schema' => true], 'rejected' => ['schema' => false], 'items' => ['schema' => ['type' => 'array', 'items' => ['type' => ['string', 'integer', 'null']]]], 'empty_' => ['schema' => ['type' => 'array', 'items' => false]]];
-        public int $id; public string|int|bool|null $value; public mixed $open; public mixed $rejected; public null $nullOnly; public array $items; public array $empty_;
+        public const array REQUIRED_FIELDS = ['id', 'value', 'open', 'nullOnly', 'items', 'empty'];
+        protected const array VALIDATION = ['id' => ['minimum' => 0], 'value' => ['schema' => ['type' => ['string', 'integer', 'boolean', 'null'], 'minLength' => 2, 'minimum' => 0]], 'open' => ['schema' => true], 'rejected' => ['schema' => false], 'items' => ['schema' => ['type' => 'array', 'items' => ['type' => ['string', 'integer', 'null']]]], 'empty' => ['schema' => ['type' => 'array', 'items' => false]]];
+        public int $id; public string|int|bool|null $value; public mixed $open; public mixed $rejected; public null $nullOnly; public array $items; public array $empty;
     };
     $client = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('http://127.0.0.1:' . $port)) extends \SDKGenerator\Runtime\ApiClient {
         public string $recordType;

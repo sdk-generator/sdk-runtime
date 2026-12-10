@@ -184,11 +184,11 @@ abstract class ApiClient
 
     /** Execute separate body, query, header and cookie inputs using the existing serializers.
      * @param OperationSpec|Operation $operation
-     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null>|DTO $path
+     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null>|PathParams $path
      */
     protected function executeInputs(
         array|Operation $operation,
-        array|DTO $path = [],
+        array|PathParams $path = [],
         mixed $body = Omitted::Value,
         ?QueryParams $query = null,
         ?Headers $headers = null,

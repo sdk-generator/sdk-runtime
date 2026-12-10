@@ -18,8 +18,7 @@ class FormPayload extends DTO
     protected const array VALIDATION = ['name' => ['minLength' => 1], 'ids' => ['items' => ['type' => 'int', 'rules' => ['minimum' => 1]]]];
     protected const array READ_ONLY_FIELDS = ['internal'];
     protected const array WRITE_ONLY_FIELDS = ['secret'];
-    protected const array PROPERTY_MAP = ['display-name' => 'name'];
-    protected const array WIRE_PROPERTY_MAP = ['name' => 'display-name'];
+    #[\SDKGenerator\Runtime\Wire('display-name')]
     public string $name;
     public ?string $note;
     public bool $active;

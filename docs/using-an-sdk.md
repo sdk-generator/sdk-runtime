@@ -55,6 +55,27 @@ json_encode($new);                              // {"name":"Ada"}
 $new->validate();                               // throws if invalid
 ```
 
+### Field names
+
+A property is called like its field in the API, also when that is a word PHP reserves: PHP takes `$object`, `$class`, `$private` or `$empty` as property names, so they are not renamed.
+
+```php
+$charge->object;      // "charge"
+$listing->private;    // true
+```
+
+Only a name that cannot be a PHP identifier gets another one: dashes, dots, spaces or a leading digit are removed and the next letter is upper case. The property then carries its name on the wire in a `Wire` attribute, which the SDK uses to read and send it:
+
+```php
+#[\SDKGenerator\Runtime\Wire('display-name')]
+public string $displayName;
+
+#[\SDKGenerator\Runtime\Wire('X-Request-Id')]   // a header
+public ?string $XRequestId;
+```
+
+You write `$user->displayName`; the JSON says `display-name`. When building a model from decoded JSON, use the API's names (`(object) ['display-name' => 'Ada']`); with named arguments (query, headers, cookies, path), use the PHP names (`XRequestId: 'abc'`).
+
 ### Read-only and write-only fields
 
 When the API marks a field `readOnly` it is never sent; `writeOnly` fields are never read. `validateForRequest()`, `validateForResponse()`, `jsonSerializeForRequest()` and `jsonSerializeForResponse()` apply the matching direction. You rarely call them yourself: the client does.

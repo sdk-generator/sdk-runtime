@@ -13,13 +13,13 @@ use TypedArray\TypedArray;
 final class FormSerializer
 {
     /** @param array<string,'multi'|'csv'|'ssv'|'tsv'|'pipes'|'form-object'|'form-object-explode'|'deepObject'|'nested'> $formats */
-    public static function encode(Model $body, array $formats = []): string
+    public static function encode(DTO|FormBody $body, array $formats = []): string
     {
         foreach ($formats as $format) {
             self::assertFormat($format);
         }
         $fields = [];
-        foreach (get_object_vars($body->jsonSerializeForRequest()) as $name => $value) {
+        foreach (get_object_vars($body instanceof FormBody ? $body->serializeForRequest() : $body->jsonSerializeForRequest()) as $name => $value) {
             $fields[$name] = ($formats[$name] ?? null) === 'nested'
                 ? $value
                 : ($value instanceof \stdClass && in_array($formats[$name] ?? null, ['form-object', 'form-object-explode', 'deepObject'], true)

@@ -1,3 +1,17 @@
+# Migrating models to `Wire` names (next major)
+
+Models no longer carry maps between PHP and wire names. A property is called like its field (`$object`, `$private`, `$empty` instead of `$object_`, `$private_`, `$empty_`), and the few whose wire name cannot be a PHP identifier say it with an attribute.
+
+| Before | Now |
+| --- | --- |
+| `protected const array PROPERTY_MAP = ['display-name' => 'displayName'];` and `WIRE_PROPERTY_MAP` | `#[\SDKGenerator\Runtime\Wire('display-name')]` on `public string $displayName;` |
+| `public string $object_;` (and `PROPERTY_MAP = ['object' => 'object_']`) | `public string $object;` |
+| `OPERATION_FIELDS` on query, header, cookie and path classes | Nothing: each class holds one location, and its properties are its parameters |
+| Path parameters in a `DTO` built from an object: `new ById((object) ['account' => 'acct_1', 'id' => 'ba_1'])` | A `PathParams` class with named arguments, like the query ones: `new ById(account: 'acct_1', id: 'ba_1')` |
+| `Model` held JSON concerns (readOnly/writeOnly, additional properties, discriminator, `MODEL_VALIDATION`) | `Model` holds typed fields and their rules; `DTO` holds what JSON brings. `FormBody` and the parameter classes extend `Model` and serialize themselves |
+
+What to do: regenerate the SDK with the generator of the same major, then rename in your code the properties that ended in `_` (`$model->private_` becomes `$model->private`) and build path parameter groups with named arguments. A class you wrote by hand replaces its `PROPERTY_MAP`/`WIRE_PROPERTY_MAP` with `Wire` attributes. The combined inputs of `--legacy-inputs` (`GetParams`, `PostParams`, `Requests`) still declare `OPERATION_FIELDS` until they are removed.
+
 # Migrating collections to typed-array (next major)
 
 The runtime no longer has its own `SDKGenerator\Runtime\TypedArray`. Collections extend the [typed-array](https://github.com/sdk-generator/typed-array) library directly (`^1.5.0`), which now checks the rules the runtime used to add.

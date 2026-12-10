@@ -17,7 +17,7 @@ abstract class SDKGenerator\Runtime\ApiClient
     const protected SERVERS
     method protected executeArguments(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\DTO|array $path = array ( ), ?SDKGenerator\Runtime\DTO $parameters = NULL, ?SDKGenerator\Runtime\DTO $body = NULL): mixed
     method protected executeBody(SDKGenerator\Runtime\Operation|array $operation, mixed $body, SDKGenerator\Runtime\DTO|array $path = array ( ), ?SDKGenerator\Runtime\DTO $parameters = NULL): mixed
-    method protected executeInputs(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\DTO|array $path = array ( ), mixed $body = SDKGenerator\Runtime\Omitted::Value, ?SDKGenerator\Runtime\QueryParams $query = NULL, ?SDKGenerator\Runtime\Headers $headers = NULL, ?SDKGenerator\Runtime\CookieParams $cookies = NULL): mixed
+    method protected executeInputs(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\PathParams|array $path = array ( ), mixed $body = SDKGenerator\Runtime\Omitted::Value, ?SDKGenerator\Runtime\QueryParams $query = NULL, ?SDKGenerator\Runtime\Headers $headers = NULL, ?SDKGenerator\Runtime\CookieParams $cookies = NULL): mixed
     method protected executeOperation(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\RequestInput $input = \SDKGenerator\Runtime\RequestInput::__set_state(array( 'bodyPresent' => false, 'path' => array ( ), 'query' => array ( ), 'headers' => array ( ), 'body' => NULL, 'cookies' => NULL, ))): mixed
     method protected static operation(array $spec): SDKGenerator\Runtime\Operation
     method public final __construct(SDKGenerator\Runtime\Configuration $configuration)
@@ -66,14 +66,33 @@ abstract class SDKGenerator\Runtime\CookieParams extends SDKGenerator\Runtime\Pa
     method public __toString(): string
 
 class SDKGenerator\Runtime\DTO extends SDKGenerator\Runtime\Model implements JsonSerializable, Stringable
+    const protected ADDITIONAL_PROPERTIES_VALIDATION
+    const protected MODEL_VALIDATION
+    const protected READ_ONLY_FIELDS
+    const protected WRITE_ONLY_FIELDS
+    method protected assignMember(string $name, mixed $value): void
+    method protected checkModelRules(array $fields, string $mode): void
+    method protected fields(): array
+    method protected fieldsNotIn(string $mode): array
+    method protected isParameter(string $field): bool
+    method protected validateConstructionInput(object $json): void
     method public __construct(?object $json = NULL)
     method public __toString(): string
+    method public additionalProperties(): array
+    method public getAdditionalProperty(string $name): mixed
     method public jsonSerialize(): object
+    method public jsonSerializeForRequest(): object
+    method public jsonSerializeForResponse(): object
+    method public setAdditionalProperty(string $name, mixed $value): void
     method public static fromValue(object $json): static
     method public toJsonForRequest(): string
+    method public validateForRequest(): void
+    method public validateForResponse(): void
 
 abstract class SDKGenerator\Runtime\FormBody extends SDKGenerator\Runtime\Model implements Stringable
+    const protected READ_ONLY_FIELDS
     const protected SERIALIZATION
+    method protected fieldsNotIn(string $mode): array
     method public __construct(mixed ...$fields)
     method public __toString(): string
 
@@ -106,26 +125,17 @@ class SDKGenerator\Runtime\Map implements ArrayAccess, Countable, IteratorAggreg
     method public validateForResponse(): void
 
 abstract class SDKGenerator\Runtime\Model
-    const protected ADDITIONAL_PROPERTIES_VALIDATION
-    const protected MODEL_VALIDATION
-    const protected OPERATION_FIELDS
-    const protected PROPERTY_MAP
-    const protected READ_ONLY_FIELDS
     const protected REQUIRED_FIELDS
     const protected VALIDATION
-    const protected WIRE_PROPERTY_MAP
-    const protected WRITE_ONLY_FIELDS
     method protected assignMember(string $name, mixed $value): void
+    method protected checkModelRules(array $fields, string $mode): void
+    method protected fields(): array
+    method protected fieldsNotIn(string $mode): array
     method protected final assigning(string $field, mixed $value): void
-    method protected validateConstructionInput(object $json): void
-    method public additionalProperties(): array
-    method public getAdditionalProperty(string $name): mixed
-    method public jsonSerializeForRequest(): object
-    method public jsonSerializeForResponse(): object
-    method public setAdditionalProperty(string $name, mixed $value): void
+    method protected isParameter(string $field): bool
+    method protected propertyFor(string $wireName): ?string
+    method protected validateWithMode(string $mode): void
     method public validate(): void
-    method public validateForRequest(): void
-    method public validateForResponse(): void
 
 final class SDKGenerator\Runtime\Omitted implements UnitEnum
     const public Value
@@ -175,7 +185,10 @@ final readonly class SDKGenerator\Runtime\Operation
     property public readonly string $responseMediaType
 
 abstract class SDKGenerator\Runtime\Param extends SDKGenerator\Runtime\Model
+    method protected isParameter(string $field): bool
     method public toArray(): array
+
+abstract class SDKGenerator\Runtime\PathParams extends SDKGenerator\Runtime\Param
 
 abstract class SDKGenerator\Runtime\QueryParams extends SDKGenerator\Runtime\Param implements Stringable
     const protected ALLOW_RESERVED
@@ -467,3 +480,7 @@ final readonly class SDKGenerator\Runtime\Transport\RetryPolicy
 
 interface SDKGenerator\Runtime\Transport\TransportInterface
     method public send(string $method, string $url, array $headers, ?string $body): SDKGenerator\Runtime\Transport\HttpResponse
+
+final class SDKGenerator\Runtime\Wire
+    method public __construct(string $name)
+    property public readonly string $name

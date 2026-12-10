@@ -39,7 +39,6 @@ final class InputSendValidationTest extends TestCase
         };
         $query = new class(20) extends QueryParams {
             use CountsInputValidation;
-            public const array OPERATION_FIELDS = ['query' => ['limit' => 'limit']];
             protected const array VALIDATION = ['limit' => ['minimum' => 1]];
             public int $limit {
                 set { $this->assigning('limit', $value); $this->limit = $value; }
@@ -48,13 +47,11 @@ final class InputSendValidationTest extends TestCase
         };
         $headers = new class extends Headers {
             use CountsInputValidation;
-            public const array OPERATION_FIELDS = ['header' => ['X-Trace' => 'trace']];
-            public string $trace = 'first';
+            #[\SDKGenerator\Runtime\Wire('X-Trace')] public string $trace = 'first';
             public function __construct() { $this->validateLevel('request'); }
         };
         $cookies = new class extends CookieParams {
             use CountsInputValidation;
-            public const array OPERATION_FIELDS = ['cookie' => ['session' => 'session']];
             public string $session = 'sid';
             public function __construct() { $this->validateLevel('request'); }
         };

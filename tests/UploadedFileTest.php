@@ -17,9 +17,8 @@ use Psr\Http\Message\UploadedFileInterface;
 class UploadPayload extends DTO
 {
     public const array REQUIRED_FIELDS = ['file'];
-    protected const array PROPERTY_MAP = ['upload-file' => 'file'];
-    protected const array WIRE_PROPERTY_MAP = ['file' => 'upload-file'];
     protected const array READ_ONLY_FIELDS = ['internal'];
+    #[\SDKGenerator\Runtime\Wire('upload-file')]
     public string|UploadedFileInterface $file;
     public string|UploadedFileInterface|null $optional;
     public string|UploadedFileInterface $internal;

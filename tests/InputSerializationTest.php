@@ -65,23 +65,20 @@ final class InputSerializationTest extends TestCase
     public function testTypedInputsOwnFormatsWireNamesContentAndSecurityPrecedence(): void
     {
         $query = new class extends QueryParams {
-            public const array OPERATION_FIELDS = ['query' => ['tags' => 'tags', '7' => 'code', 'key' => 'key']];
             protected const array SERIALIZATION = ['tags' => 'multi'];
             protected const array ALLOW_RESERVED = ['key'];
             public array $tags = ['a', 'b'];
-            public string $code = 'seven';
+            #[\SDKGenerator\Runtime\Wire('7')] public string $code = 'seven';
             public string $key = 'user/value';
         };
         $headers = new class extends Headers {
-            public const array OPERATION_FIELDS = ['header' => ['7' => 'code', 'X-Names' => 'names', 'X-Data' => 'data']];
             protected const array SERIALIZATION = ['X-Names' => 'csv'];
             protected const array CONTENT = ['X-Data' => 'application/json'];
-            public string $code = 'seven';
-            public array $names = ['Ana', 'Bob'];
-            public int $data = 42;
+            #[\SDKGenerator\Runtime\Wire('7')] public string $code = 'seven';
+            #[\SDKGenerator\Runtime\Wire('X-Names')] public array $names = ['Ana', 'Bob'];
+            #[\SDKGenerator\Runtime\Wire('X-Data')] public int $data = 42;
         };
         $cookies = new class extends CookieParams {
-            public const array OPERATION_FIELDS = ['cookie' => ['session' => 'session']];
             protected const array CONTENT = ['session' => 'text/plain'];
             public string $session = 'raw/value';
         };

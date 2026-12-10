@@ -21,11 +21,10 @@ enum DeepState: string { case Active = 'active'; }
 
 class DeepFilterDto extends DTO
 {
-    protected const array PROPERTY_MAP = ['city-name' => 'city'];
-    protected const array WIRE_PROPERTY_MAP = ['city' => 'city-name'];
     protected const array READ_ONLY_FIELDS = ['readonlyValue'];
     protected const array WRITE_ONLY_FIELDS = ['secret'];
     protected const array VALIDATION = ['city' => ['minLength' => 1]];
+    #[\SDKGenerator\Runtime\Wire('city-name')]
     public string $city;
     public string $readonlyValue;
     public string $secret;

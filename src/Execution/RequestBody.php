@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime\Execution;
 
+use SDKGenerator\Runtime\DTO;
+use SDKGenerator\Runtime\FormBody;
 use SDKGenerator\Runtime\Model;
 use SDKGenerator\Runtime\FormSerializer;
 use SDKGenerator\Runtime\Hydrator;
@@ -101,7 +103,7 @@ final class RequestBody
             return [$body instanceof \SDKGenerator\Runtime\DTO ? $body->toJsonForRequest()
                 : json_encode(Serializer::value($body, 'request'), JSON_THROW_ON_ERROR), $contentType];
         }
-        if (!$body instanceof Model) { throw new \UnexpectedValueException('Form body must be a Model.'); }
+        if (!$body instanceof DTO && !$body instanceof FormBody) { throw new \UnexpectedValueException('Form body must be a DTO or a FormBody.'); }
         if ($kind === 'multipart') {
             $multipart = MultipartSerializer::encode($body, $spec->bodyParts);
             return [$multipart, $contentType . '; boundary=' . $multipart->getBoundary()];

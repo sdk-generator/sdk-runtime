@@ -51,7 +51,8 @@ final class InputBuilder
         ?\SDKGenerator\Runtime\CookieParams $cookies,
     ): RequestInput {
         /** @var array<string,scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $pathValues */
-        $pathValues = $path instanceof Model ? self::operationFields($path)['path'] : array_map(self::plain(...), $path);
+        $pathValues = $path instanceof \SDKGenerator\Runtime\Param ? array_map(self::plain(...), $path->wireValues())
+            : ($path instanceof Model ? self::operationFields($path)['path'] : array_map(self::plain(...), $path));
         $present = $body !== \SDKGenerator\Runtime\Omitted::Value;
         return new RequestInput($pathValues, $query ?? [], $headers ?? [], $present ? $body : null, $present, $cookies);
     }
