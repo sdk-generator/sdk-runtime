@@ -18,14 +18,15 @@ try {
     $map = new class((object) ['one' => 1]) extends \SDKGenerator\Runtime\Map {
         protected const string VALUE_TYPE = 'int'; protected const array VALUE_VALIDATION = ['minimum' => 0];
     };
-    $list = new class([1]) extends \SDKGenerator\Runtime\TypedArray {
-        protected string $expected_type = 'integer'; protected const array ITEM_VALIDATION = ['minimum' => 0];
+    $list = new class([1]) extends \TypedArray\TypedArray {
+        protected string $expected_type = 'integer'; protected array $item_rules = ['minimum' => 0];
     };
     $resource = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('http://127.0.0.1:' . $port)) extends \SDKGenerator\Runtime\ApiClient {
         public array $descriptors;
         public function getById(int $id, \SDKGenerator\Runtime\DTO $params): mixed {
-            return $this->executeArguments(['method' => 'GET', 'path' => '/errors/{id}', 'responseType' => 'mixed',
-                'errors' => ['default' => $this->descriptors['default']['type']], 'errorResponses' => $this->descriptors], path: ['id' => $id], parameters: $params);
+            return $this->executeOperation(['method' => 'GET', 'path' => '/errors/{id}', 'responseType' => 'mixed',
+                'errorResponses' => $this->descriptors], new \SDKGenerator\Runtime\RequestInput(path: ['id' => $id],
+                query: ['trace' => $params->trace ?? null], headers: ['X-Test' => $params->header ?? null]));
         }
     };
     $resource->descriptors = [
@@ -40,7 +41,6 @@ try {
         'default' => ['type' => $detail::class, 'schemaNullable' => false],
     ];
     $params = new class((object) ['trace' => 'all', 'header' => 'header']) extends \SDKGenerator\Runtime\DTO {
-        public const array OPERATION_FIELDS = ['query' => ['trace' => 'trace'], 'header' => ['X-Test' => 'header']];
         public ?string $trace; public ?string $header;
     }; $dto = null;
     foreach ([400 => 'issue', 401 => [1, 2], 402 => ['one' => 1], 403 => null, 404 => null, 405 => 'denied', 406 => 'plain error', 407 => "\0\xffbin", 409 => 'many', 422 => 7, 500 => ['code' => 500, 'message' => 'failed']] as $status => $expected) {
@@ -48,7 +48,7 @@ try {
         catch (\SDKGenerator\Runtime\ApiException $error) {
             if ($error->getCode() !== $status || $error->getPrevious() !== null) { throw new RuntimeException('HTTP status or valid error decoding changed.'); }
             $value = $error->payload;
-            if ($value instanceof \SDKGenerator\Runtime\TypedArray || $value instanceof \SDKGenerator\Runtime\Map) { $value = iterator_to_array($value); }
+            if ($value instanceof \TypedArray\TypedArray || $value instanceof \SDKGenerator\Runtime\Map) { $value = iterator_to_array($value); }
             elseif ($value instanceof \BackedEnum) { $value = $value->value; }
             elseif ($value instanceof \SDKGenerator\Runtime\AnyOf) { $value = $value->matchedVariants()[0]; }
             elseif ($value instanceof \SDKGenerator\Runtime\DTO) { $dto = $value; $value = (array) $value->jsonSerializeForResponse(); }

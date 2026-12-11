@@ -11,15 +11,15 @@ use PHPUnit\Framework\TestCase;
 
 class ReservedQueryBody extends DTO { public string $name; }
 class ReservedQueryParams extends DTO {
-    public const bool OPERATION_BODY = true;
-    public const array OPERATION_FIELDS = ['query' => ['q' => 'q', 'body' => 'queryBody'], 'header' => ['X-Trace' => 'trace']];
     protected const array VALIDATION = ['q' => ['minLength' => 1]];
     public string $q; public string $queryBody; public string $trace; public ReservedQueryBody $body;
 }
 class ReservedQueryClient extends ApiClient {
     protected const array SECURITY_SCHEMES = ['Key' => ['type' => 'apiKey', 'scheme' => null, 'location' => 'query', 'parameterName' => 'k']];
     public function call(ReservedQueryParams $params): void {
-        $this->executeArguments(['method' => 'POST', 'path' => '/items', 'success' => [204], 'queryAllowReserved' => ['q', 'body', 'k'], 'security' => [['Key' => []]]], parameters: $params);
+        [$body, $present] = \SDKGenerator\Runtime\Tests\Support\Values::body($params);
+        $this->executeOperation(['method' => 'POST', 'path' => '/items', 'success' => [204], 'queryAllowReserved' => ['q', 'body', 'k'], 'security' => [['Key' => []]]],
+            new \SDKGenerator\Runtime\RequestInput(query: \SDKGenerator\Runtime\Tests\Support\Values::pick($params, ['q' => 'q', 'body' => 'queryBody']), headers: \SDKGenerator\Runtime\Tests\Support\Values::pick($params, ['X-Trace' => 'trace']), body: $body, bodyPresent: $present));
     }
 }
 final class ReservedQueryTest extends TestCase {

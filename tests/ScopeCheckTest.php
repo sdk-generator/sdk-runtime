@@ -6,6 +6,8 @@ namespace SDKGenerator\Runtime\Tests;
 use SDKGenerator\Runtime\ApiClient;
 use SDKGenerator\Runtime\ApiException;
 use SDKGenerator\Runtime\Configuration;
+use SDKGenerator\Runtime\PathParams;
+use SDKGenerator\Runtime\Wire;
 use SDKGenerator\Runtime\Security\InsufficientScopeException;
 use SDKGenerator\Runtime\Security\OAuth2Client;
 use SDKGenerator\Runtime\Security\OAuth2ClientCredentials;
@@ -35,7 +37,22 @@ final class ScopedClient extends ApiClient
     /** @param list<array<string, list<string>>> $security */
     public function call(array $security): mixed
     {
-        return $this->executeArguments(['method' => 'GET', 'path' => '/things', 'success' => [204], 'security' => $security]);
+        return $this->executeInputs(['method' => 'GET', 'path' => '/things', 'success' => [204], 'security' => $security]);
+    }
+
+    public function projectReports(string $projectKey): mixed
+    {
+        $path = new class extends PathParams {
+            #[Wire('project-key')]
+            public string $projectKey;
+        };
+        $path->projectKey = $projectKey;
+        return $this->executeInputs([
+            'method' => 'GET',
+            'path' => '/projects/{project-key}/reports',
+            'success' => [204],
+            'security' => [['OAuth' => ['project:{project-key}', 'reports:read']]],
+        ], path: $path);
     }
 }
 
@@ -210,6 +227,28 @@ final class ScopeCheckTest extends TestCase
             $client->call([['OAuth' => ['write']]]);
         } finally {
             self::assertCount(1, $transport->sent, 'the refused call never reached the API');
+        }
+    }
+
+    public function testOAuthScopeTemplatesUseTheCurrentPathValues(): void
+    {
+        $transport = new FakeTransport(new HttpResponse(204, ''));
+        $config = new Configuration();
+        $config->baseUrl = 'https://api.example.test';
+        $config->transport = $transport;
+        $config->securityCredentials = new SecurityCredentials(['OAuth' => self::provider(['project:shop+one', 'reports:read'])]);
+        $client = ScopedClient::connect($config);
+
+        $client->projectReports('shop+one');
+        self::assertSame('https://api.example.test/projects/shop%2Bone/reports', $transport->sent[0]['url']);
+        self::assertSame('Bearer abc', $transport->sent[0]['headers']['Authorization']);
+
+        try {
+            $client->projectReports('shop-two');
+            self::fail('A token scoped to another project must not reach the API.');
+        } catch (InsufficientScopeException $error) {
+            self::assertSame(['project:shop-two'], $error->missing);
+            self::assertCount(1, $transport->sent);
         }
     }
 

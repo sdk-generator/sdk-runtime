@@ -14,9 +14,8 @@ class MultipartPayload extends DTO
 {
     public const array REQUIRED_FIELDS = ['name'];
     protected const array VALIDATION = ['name' => ['minLength' => 1], 'ids' => ['items' => ['type' => 'int', 'rules' => ['minimum' => 1]]]];
-    protected const array PROPERTY_MAP = ['display-name' => 'name'];
-    protected const array WIRE_PROPERTY_MAP = ['name' => 'display-name'];
     protected const array READ_ONLY_FIELDS = ['internal'];
+    #[\SDKGenerator\Runtime\Wire('display-name')]
     public string $name;
     public string $file;
     public bool $active;
@@ -120,8 +119,7 @@ final class MultipartSerializationTest extends TestCase
     public function testNumericWireNamesRemainStringsWhenPhpCastsArrayKeys(): void
     {
         $body = new class extends DTO {
-            protected const array WIRE_PROPERTY_MAP = ['value' => '0'];
-            public string $value = 'zero';
+            #[\SDKGenerator\Runtime\Wire('0')] public string $value = 'zero';
         };
         $stream = MultipartSerializer::encode($body, ['0' => ['contentType' => 'text/plain']]);
         self::assertStringContainsString('name="0"', (string) $stream);

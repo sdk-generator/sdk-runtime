@@ -12,17 +12,18 @@ try {
     $client = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('http://127.0.0.1:' . $port)) extends \SDKGenerator\Runtime\ApiClient {
         public string $inputType; public string $okType; public string $detailType;
         public function csv(string $body): mixed {
-            return $this->executeBody(['method' => 'POST', 'path' => '/csv', 'responseType' => 'string', 'responseMediaType' => 'text/csv; charset=utf-8', 'responseEncoding' => 'text', 'responseValidation' => ['minLength' => 2],
-                'requestMediaType' => 'text/csv; charset=utf-8', 'requestBody' => ['type' => 'string', 'nullable' => false, 'required' => true, 'encoding' => 'text', 'rules' => ['minLength' => 2]]], $body);
+            return $this->executeInputs(['method' => 'POST', 'path' => '/csv', 'responseType' => 'string', 'responseMediaType' => 'text/csv; charset=utf-8', 'responseEncoding' => 'text', 'responseValidation' => ['minLength' => 2],
+                'requestMediaType' => 'text/csv; charset=utf-8', 'requestBody' => ['type' => 'string', 'nullable' => false, 'required' => true, 'encoding' => 'text', 'rules' => ['minLength' => 2]]], body: $body);
         }
         public function xml(string $body): mixed {
-            return $this->executeBody(['method' => 'POST', 'path' => '/xml', 'responseType' => 'string', 'responseMediaType' => 'application/xml', 'responseEncoding' => 'text', 'responseValidation' => ['minLength' => 4],
-                'requestMediaType' => 'application/xml', 'requestBody' => ['type' => 'string', 'nullable' => false, 'required' => true, 'encoding' => 'text', 'rules' => ['minLength' => 4, 'pattern' => '^<']]], $body);
+            return $this->executeInputs(['method' => 'POST', 'path' => '/xml', 'responseType' => 'string', 'responseMediaType' => 'application/xml', 'responseEncoding' => 'text', 'responseValidation' => ['minLength' => 4],
+                'requestMediaType' => 'application/xml', 'requestBody' => ['type' => 'string', 'nullable' => false, 'required' => true, 'encoding' => 'text', 'rules' => ['minLength' => 4, 'pattern' => '^<']]], body: $body);
         }
         public function image(\SDKGenerator\Runtime\DTO $params): mixed {
-            return $this->executeBody(['method' => 'POST', 'path' => '/image/{id}', 'success' => [201], 'responseType' => \Psr\Http\Message\ResponseInterface::class, 'responseMediaType' => 'image/png', 'responseEncoding' => 'binary',
+            return $this->executeOperation(['method' => 'POST', 'path' => '/image/{id}', 'success' => [201], 'responseType' => \Psr\Http\Message\ResponseInterface::class, 'responseMediaType' => 'image/png', 'responseEncoding' => 'binary',
                 'errorResponses' => [400 => ['type' => $this->detailType, 'schemaNullable' => false, 'mediaType' => 'application/problem+json']],
-                'requestMediaType' => 'image/png', 'requestBody' => ['type' => 'stream', 'nullable' => false, 'required' => true, 'encoding' => 'binary']], null, path: ['id' => 7], parameters: $params);
+                'requestMediaType' => 'image/png', 'requestBody' => ['type' => 'stream', 'nullable' => false, 'required' => true, 'encoding' => 'binary']], new \SDKGenerator\Runtime\RequestInput(path: ['id' => 7],
+                query: ['body' => $params->queryBody ?? null], headers: ['X-Test' => $params->header ?? null], body: $params->body, bodyPresent: true));
         }
         public function pdf(): mixed {
             return $this->executeOperation(['method' => 'GET', 'path' => '/pdf', 'success' => [200, 201], 'responseTypes' => [
@@ -31,9 +32,9 @@ try {
                 'errorResponses' => [404 => ['type' => 'string', 'schemaNullable' => false, 'mediaType' => 'application/xml', 'encoding' => 'text', 'rules' => ['minLength' => 4]]]]);
         }
         public function problem(\SDKGenerator\Runtime\DTO $body): mixed {
-            return $this->executeBody(['method' => 'POST', 'path' => '/problem', 'responseType' => $this->okType, 'responseMediaType' => 'application/problem+json',
+            return $this->executeInputs(['method' => 'POST', 'path' => '/problem', 'responseType' => $this->okType, 'responseMediaType' => 'application/problem+json',
                 'errorResponses' => [400 => ['type' => 'string', 'schemaNullable' => false, 'mediaType' => 'application/problem+json', 'rules' => ['minLength' => 2]]],
-                'requestMediaType' => 'application/vnd.example+json', 'requestBody' => ['type' => $this->inputType, 'nullable' => false, 'required' => true]], $body);
+                'requestMediaType' => 'application/vnd.example+json', 'requestBody' => ['type' => $this->inputType, 'nullable' => false, 'required' => true]], body: $body);
         }
         public function mixed(): mixed {
             return $this->executeOperation(['method' => 'GET', 'path' => '/mixed', 'success' => [200, 201, 202, 204], 'responseTypes' => [
@@ -50,8 +51,7 @@ try {
     $file = tmpfile(); if ($file === false) { throw new RuntimeException('Missing upload.'); } for ($n = 0; $n < 4096; ++$n) { fwrite($file, str_repeat('x', 8192)); }
     $stream = \GuzzleHttp\Psr7\Utils::streamFor($file); $stream->seek(100);
     $params = new class((object) ['body' => $stream, 'queryBody' => 'separate', 'header' => 'header']) extends \SDKGenerator\Runtime\DTO {
-        public const array REQUIRED_FIELDS = ['body']; public const bool OPERATION_BODY = true;
-        public const array OPERATION_FIELDS = ['query' => ['body' => 'queryBody'], 'header' => ['X-Test' => 'header']];
+        public const array REQUIRED_FIELDS = ['body'];
         public string|\Psr\Http\Message\StreamInterface $body; public ?string $queryBody; public ?string $header;
     };
     if ((string) $client->image($params)->getBody() !== "\0\xffpng") { throw new RuntimeException('Image binary response changed.'); } $stream->close();

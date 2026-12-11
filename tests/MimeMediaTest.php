@@ -14,7 +14,7 @@ final class MimeMediaTest extends TestCase {
             public function sendRequest(\Psr\Http\Message\RequestInterface $request): \Psr\Http\Message\ResponseInterface { $this->calls[] = $request; return $this->reply; }
         };
         $client = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('https://example.test', httpClient: $http)) extends ApiClient {
-            public function post(array $spec, mixed $body): mixed { return $this->executeBody(['method' => 'POST', 'path' => '/media'] + $spec, $body); }
+            public function post(array $spec, mixed $body): mixed { return $this->executeInputs(['method' => 'POST', 'path' => '/media'] + $spec, body: $body); }
             public function get(array $spec): mixed { return $this->executeOperation(['method' => 'GET', 'path' => '/media'] + $spec); }
         };
         return [$client, $http];

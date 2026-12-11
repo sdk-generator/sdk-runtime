@@ -120,7 +120,7 @@ What follows from it: building from JSON assigns through the hooks, then checks 
 - **Scopes are checked only when known.** The token keeps the scopes the server granted (or the ones requested when it says none). A string token or a provider that cannot tell is trusted, and the API has the last word; the SDK never guesses, and never asks for more scopes by itself.
 
 ### D22. Speed: structure, not tricks
-The profile showed Guzzle at about half of a call and our code at a third. Micro-optimizations that did not show up in the CI measurement were dropped. What paid off: generated models convert the common JSON members inline (about 10%), and a call with nothing around the send is one dispatch (about 6%). The measurement is the `Audit speed` workflow, in the same runner against OpenAPI Generator; a change that does not move it is not kept.
+The profile showed Guzzle at about half of a call and our code at a third. Micro-optimizations that did not show up in the CI measurement were dropped. What paid off: generated models convert the common JSON members inline (about 10%), and a call with nothing around the send is one dispatch (about 6%). The measurement is the [Audit speed workflow](https://github.com/sdk-generator/sdk-benchmark/actions/workflows/audit-speed.yml) in sdk-benchmark, in the same runner against OpenAPI Generator; a change that does not move it is not kept.
 
 ### D23. Releases
 A version is published when the work is finished and proven: the runtime's CI, and the generator's CI (tests, PHPStan on generated SDKs, smoke scripts) against the runtime branch before the runtime is published. A patch that does not touch what generated code uses may skip the second step; 1.10.1 (the issuer match of the discovery) did.
@@ -132,13 +132,13 @@ Requested explicitly, replacing the earlier decision not to validate them.
 - **Explicit, not implicit.** The token is exposed (`OAuth2Token::$idToken`) and validated only when asked: the SDK needs the access token, and an ID token needs your `nonce`, which only you know.
 - **Not done:** PS256 and EdDSA, encrypted ID tokens (JWE), `max_age`/`auth_time`/`acr` checks, logout tokens. Say so in the docs; use a JWT library for those.
 
-### D25. The call only serializes; an answer is trusted
+### D25. Constructed inputs serialize, and responses hydrate
 Supersedes what D19 and D20 said about validating on send and when reading an answer. Decided after measuring one call against the real Casafari contract: the validation of the answer's models, collections and the operation input was about 12–15 µs of the 21 µs by which a call was slower than OpenAPI Generator's.
-- **A request is serialized, not validated.** Parameters and body go on the wire as given (JSON, a form, multipart, raw bytes). Only what cannot be written at all fails (a missing path parameter, a value a format cannot express). `RequestParameters::validateParameters`, the body rules and `validateLevel('request')` are gone from the send path.
-- **An answer is read as the API sent it.** No rule, no required field, no model, collection, map, header or stream-item check. What still refuses a value is PHP itself (`TypeError` on a typed property) and an enum case that does not exist (`ValueError`); the runtime wraps them in `InvalidResponseException` with the raw response. A wrong answer is the API owner's to fix at the source. Unions still choose a branch, since they need it to build a model.
+- **Already-built models serialize directly.** Their checks stay with creation, assignment and explicit validation. Runtime 3.x checks rules attached to a present native body, where a constraint such as root `uniqueItems` belongs to the operation. [Validation](validation.md)
+- **Response body rules are explicit.** Hydration checks whether the body can be read into its PHP types and resolves enum cases and unions. Call `validateForResponse()` or `validateContents()` to check rules on a returned DTO or typed list. Response header rules apply when the header is read. [Responses](responses.md)
 - **What you put in is still checked, where you put it** (D19/D20 unchanged): a property you assign (hook), a model you build with `new Model($json)`, a collection or map you change, and `$model->validate()`. The hook skips its rules while an answer is being read.
 - **The price:** an answer with a missing required field or a value outside a rule is returned without complaint (the field is simply not set). Reading it throws `Error` for an uninitialized property. The tests that fixed the old behavior now fix this one.
-- **Not done here:** the query and path parameter classes of an operation still have no `set` hooks, so their ranges (a latitude of 91) are not checked at all now. The generator can emit hooks for them so they are checked when assigned.
+- **Parameter rules belong to parameter classes.** The current generator emits assignment hooks for supported rules on those fields. See [Operation metadata](operation-metadata.md#models).
 
 
 ### D26. Namespace `SDKGenerator\Runtime` (2.0.0)
@@ -146,3 +146,9 @@ Decided by the owner on 2026-12-04, after the move to the [sdk-generator](https:
 - **Direct rename, no alias.** There were very few installations, and a `class_alias` layer would keep the old name alive in every stack trace and autoloader. Released as **2.0.0** so that a `^1.x` constraint never receives the rename on `composer update`.
 - **`TypedArray\` stays.** It never carried the name, and the old package `typedarray/typedarray` still reads the same repository.
 - Every SDK of the organization was released again on runtime `^2.0.0` the same day; how to upgrade is in [MIGRATING.md](MIGRATING.md).
+
+### D27. One way to execute an operation
+Decided by the owner on 2026-12-09 (phase 6 of the simplification plan). Two input APIs lived side by side: the combined one (`GetParams`/`PostParams`/`Requests`, a `DTO` whose `OPERATION_FIELDS` put query, headers and the body in one object, run by `executeArguments()`/`executeBody()`) and the separate one (`PathParams`, `QueryParams`, `Headers`, `CookieParams` and the body as their own arguments, run by `executeInputs()`). Every rule about names, nulls and serialization had to hold in both.
+- **The separate API is the only one.** `executeArguments()`, `executeBody()`, `InputBuilder::build()`, `RequestParameters::withCookies()` and the `DTO::isParameter()` override are gone; the generator no longer has `--legacy-inputs`. This supersedes D6's two body/no-body entry points: `executeInputs()` tells an absent body by `Omitted::Value`, and JSON `null` is a body.
+- **Errors are described once.** `errors` (status → class) repeated what `errorResponses` (status → entry) already said. `Operation::$errors` and `errorTypeFor()` are gone; a DTO entry of `errorResponses` is `ApiException::$error`.
+- `executeInputs()` has six parameters, over R1's limit: one per place a value travels, always passed by name by generated code.

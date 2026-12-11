@@ -17,7 +17,7 @@ abstract class CookieParams extends Param implements \Stringable
     /**
      * @param array<array-key,mixed> $cookies
      * @param array<array-key,mixed> $content
-     * @internal Shared with legacy operation inputs.
+     * @internal
      */
     public static function serializeValues(array $cookies, array $content = []): string
     {

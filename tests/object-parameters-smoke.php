@@ -13,21 +13,21 @@ $http = new class implements \Psr\Http\Client\ClientInterface {
 };
 $client = new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('https://example.test', httpClient: $http)) extends \SDKGenerator\Runtime\ApiClient {
     public function submit(\SDKGenerator\Runtime\DTO $path, \SDKGenerator\Runtime\DTO $payload): void {
-        $this->executeArguments(['method' => 'GET', 'path' => '/items/{selector}', 'success' => [204],
+        $this->executeOperation(['method' => 'GET', 'path' => '/items/{selector}', 'success' => [204],
             'pathSerialization' => ['selector' => 'object'], 'headerSerialization' => ['X-Filter' => 'object-explode'],
-            'querySerialization' => ['filter' => 'form-object', 'labels' => 'form-object-explode']], path: $path, parameters: $payload);
+            'querySerialization' => ['filter' => 'form-object', 'labels' => 'form-object-explode']], new \SDKGenerator\Runtime\RequestInput(
+                path: ['selector' => $path->selector], query: ['filter' => $payload->filter, 'labels' => $payload->labels, 'body' => $payload->queryBody],
+                headers: ['X-Filter' => $payload->filter]));
     }
 };
 $selector = new class((object) ['code' => 'a,b', 'active' => false]) extends \SDKGenerator\Runtime\DTO { public string $code; public bool $active; };
 $path = new class extends \SDKGenerator\Runtime\DTO {
-    public const array OPERATION_FIELDS = ['path' => ['selector' => 'selector'], 'query' => [], 'header' => []];
     public \SDKGenerator\Runtime\DTO $selector;
 };
 $path->selector = $selector;
 $filter = new class((object) ['code' => 'safe', 'active' => false]) extends \SDKGenerator\Runtime\DTO { public string $code; public bool $active; };
 $labels = new class((object) ['tag' => 'x y']) extends \SDKGenerator\Runtime\Map { protected const string VALUE_TYPE = 'string'; };
 $payload = new class extends \SDKGenerator\Runtime\DTO {
-    public const array OPERATION_FIELDS = ['path' => [], 'query' => ['filter' => 'filter', 'labels' => 'labels', 'body' => 'queryBody'], 'header' => ['X-Filter' => 'filter']];
     public \SDKGenerator\Runtime\DTO $filter;
     public \SDKGenerator\Runtime\Map $labels;
     public string $queryBody = 'query body';

@@ -19,7 +19,7 @@ try {
                 'responseTypes' => $fallback ? ['default' => ['type' => $this->addressType, 'schemaNullable' => false]] : [
                     201 => ['type' => \Psr\Http\Message\ResponseInterface::class, 'schemaNullable' => false],
                     204 => ['type' => null, 'schemaNullable' => false], '2XX' => ['type' => $this->userType, 'schemaNullable' => false]],
-                'errors' => [400 => null, '4XX' => $this->userType, 'default' => $this->addressType]], new \SDKGenerator\Runtime\RequestInput(query: ['status' => $status, 'body' => 'query body'], headers: ['X-Trace' => 'trace'], body: $post ? $body : null));
+                'errorResponses' => [400 => ['type' => null, 'schemaNullable' => false], '4XX' => ['type' => $this->userType, 'schemaNullable' => false], 'default' => ['type' => $this->addressType, 'schemaNullable' => false]]], new \SDKGenerator\Runtime\RequestInput(query: ['status' => $status, 'body' => 'query body'], headers: ['X-Trace' => 'trace'], body: $post ? $body : null));
         }
     };
     $client->userType = $userType; $client->addressType = $addressType;

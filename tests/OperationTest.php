@@ -40,12 +40,12 @@ final class OperationTest extends TestCase
         $operation = Operation::fromArray([
             'method' => 'GET',
             'path' => '/x',
-            'errors' => [404 => 'App\\NotFound', 'default' => 'App\\Problem'],
+            'errorResponses' => [404 => ['type' => 'App\\NotFound', 'schemaNullable' => false], 'default' => ['type' => 'App\\Problem', 'schemaNullable' => false]],
         ]);
 
-        self::assertSame('App\\NotFound', $operation->errorTypeFor(404));
-        self::assertSame('App\\Problem', $operation->errorTypeFor(500));
-        self::assertNull(Operation::fromArray(['method' => 'GET', 'path' => '/x'])->errorTypeFor(500));
+        self::assertSame('App\\NotFound', $operation->errorResponseFor(404)['type'] ?? null);
+        self::assertSame('App\\Problem', $operation->errorResponseFor(500)['type'] ?? null);
+        self::assertNull(Operation::fromArray(['method' => 'GET', 'path' => '/x'])->errorResponseFor(500));
     }
 
     public function testRejectsUnknownKeysInsteadOfIgnoringThem(): void

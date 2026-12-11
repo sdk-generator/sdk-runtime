@@ -14,9 +14,8 @@ final class FormEncodingBlockTest extends TestCase {
             self::assertSame('values=a%2Fb' . $separator . '%252F' . $separator . '%C3%B1', FormSerializer::encode($body, ['values' => $format]));
         }
         $body = new class extends DTO { public DTO $filter; public bool $active = false; };
-        $body->filter = new class((object) ['displayName' => 'a/b ñ', 'count' => 0]) extends DTO {
-            protected const array WIRE_PROPERTY_MAP = ['displayName' => 'display-name'];
-            public string $displayName; public int $count;
+        $body->filter = new class((object) ['display-name' => 'a/b ñ', 'count' => 0]) extends DTO {
+            #[\SDKGenerator\Runtime\Wire('display-name')] public string $displayName; public int $count;
         };
         self::assertSame('filter=display-name,a%2Fb+%C3%B1,count,0&active=false', FormSerializer::encode($body, ['filter' => 'form-object']));
         self::assertSame('display-name=a%2Fb+%C3%B1&count=0&active=false', FormSerializer::encode($body, ['filter' => 'form-object-explode']));
@@ -34,10 +33,9 @@ final class FormEncodingBlockTest extends TestCase {
         FormSerializer::encode($body, ['filter' => 'form-object-explode']);
     }
     public function testMultipartJsonUsesRequestDirectionAndRepeatedComplexParts(): void {
-        $record = new class((object) ['id' => 7, 'displayName' => 'ñ/x']) extends DTO {
+        $record = new class((object) ['id' => 7, 'display-name' => 'ñ/x']) extends DTO {
             protected const array READ_ONLY_FIELDS = ['id'];
-            protected const array WIRE_PROPERTY_MAP = ['displayName' => 'display-name'];
-            public int $id; public string $displayName;
+            public int $id; #[\SDKGenerator\Runtime\Wire('display-name')] public string $displayName;
         };
         $body = new class extends DTO { public DTO $record; public array $records; public string $title = 'literal'; public string $file = "\x00\xff"; };
         $body->record = $record; $body->records = [$record, $record];

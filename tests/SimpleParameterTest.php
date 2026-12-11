@@ -16,13 +16,10 @@ use Psr\Http\Message\ResponseInterface;
 
 class SimplePathParams extends DTO {
     public const array REQUIRED_FIELDS = ['ids'];
-    public const array OPERATION_FIELDS = ['path' => ['ids' => 'ids'], 'query' => [], 'header' => []];
     protected const array VALIDATION = ['ids' => ['minItems' => 1, 'maxItems' => 4, 'items' => ['type' => 'string', 'rules' => ['minLength' => 1]]]];
     public array $ids;
 }
 class SimplePayload extends DTO {
-    public const bool OPERATION_BODY = true;
-    public const array OPERATION_FIELDS = ['path' => [], 'query' => ['body' => 'queryBody', 'q' => 'q'], 'header' => ['X-Ids' => 'codes']];
     protected const array VALIDATION = ['codes' => ['items' => ['type' => 'string', 'rules' => []]]];
     public string $queryBody;
     public array $q;
@@ -31,8 +28,11 @@ class SimplePayload extends DTO {
 }
 class SimpleParameterClient extends ApiClient {
     public function submit(DTO $path, DTO $params): void {
-        $this->executeArguments(['method' => 'POST', 'path' => '/items/{ids}', 'success' => [204],
-            'pathSerialization' => ['ids' => 'csv'], 'headerSerialization' => ['X-Ids' => 'csv'], 'querySerialization' => ['q' => 'multi']], path: $path, parameters: $params);
+        [$body, $present] = \SDKGenerator\Runtime\Tests\Support\Values::body($params);
+        $this->executeOperation(['method' => 'POST', 'path' => '/items/{ids}', 'success' => [204],
+            'pathSerialization' => ['ids' => 'csv'], 'headerSerialization' => ['X-Ids' => 'csv'], 'querySerialization' => ['q' => 'multi']],
+            new \SDKGenerator\Runtime\RequestInput(path: \SDKGenerator\Runtime\Tests\Support\Values::pick($path, ['ids' => 'ids']), query: \SDKGenerator\Runtime\Tests\Support\Values::pick($params, ['body' => 'queryBody', 'q' => 'q']),
+                headers: \SDKGenerator\Runtime\Tests\Support\Values::pick($params, ['X-Ids' => 'codes']), body: $body, bodyPresent: $present));
     }
     public function raw(array $path, array $headers = [], array $metadata = []): void {
         $this->executeOperation(['method' => 'GET', 'path' => '/items/{ids}', 'success' => [204]] + $metadata, new \SDKGenerator\Runtime\RequestInput(path: $path, headers: $headers));

@@ -19,7 +19,6 @@ namespace SDKGenerator\Runtime;
  *     label?: string|null,
  *     security?: list<array<string, list<string>>>,
  *     success?: list<int|string>,
- *     errors?: array<int|string, ?string>,
  *     responseType?: string|null,
  *     responseTypes?: array<int|string,ResponseEntry>,
  *     pathSerialization?: array<array-key,'csv'|'ssv'|'tsv'|'pipes'|'object'|'object-explode'|'label'|'label-list'|'label-list-explode'|'label-object'|'label-object-explode'|'matrix'|'matrix-list'|'matrix-list-explode'|'matrix-object'|'matrix-object-explode'>,
@@ -50,7 +49,6 @@ final readonly class Operation
     public const array DEFAULTS = [
         'security' => [],
         'success' => [200],
-        'errors' => [],
         'responseType' => null,
         'schemaNullable' => false,
         'noContentAllowed' => false,
@@ -90,7 +88,6 @@ final readonly class Operation
      * @param list<string> $pathAllowReserved Path parameters that take the rest of the path: their `/` is kept (a catch-all such as `{url_path}`).
      * @param array<int|string,ResponseEntry> $errorResponses Declared general error payloads.
      * @param list<int|string> $success Statuses that are not errors.
-     * @param array<int|string, ?string> $errors Status (or 'default') => error model class.
      * @param array<array-key, array<string, mixed>> $validation Parameter name => rules.
      * @param array<string,'multi'|'csv'|'ssv'|'tsv'|'pipes'|'form-object'|'form-object-explode'|'deepObject'|'nested'> $bodySerialization Form array field name => wire format.
      * @param array<string,array{contentType:?string,filename?:string,json?:bool,nested?:bool}> $bodyParts Multipart metadata; null MIME accepts the uploaded file's type or octet-stream.
@@ -107,7 +104,6 @@ final readonly class Operation
         ?string $label = null,
         public array $security = self::DEFAULTS['security'],
         public array $success = self::DEFAULTS['success'],
-        public array $errors = self::DEFAULTS['errors'],
         public ?string $responseType = self::DEFAULTS['responseType'],
         public bool $schemaNullable = self::DEFAULTS['schemaNullable'],
         public bool $noContentAllowed = self::DEFAULTS['noContentAllowed'],
@@ -161,12 +157,6 @@ final readonly class Operation
     public function declares(string $key): bool
     {
         return in_array($key, $this->declared, true);
-    }
-
-    /** The error model for a failed status: its own entry, then the 'default' one. */
-    public function errorTypeFor(int $status): ?string
-    {
-        return self::select($this->errors, $status);
     }
 
     /**

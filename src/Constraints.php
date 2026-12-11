@@ -23,6 +23,9 @@ final class Constraints
         if ($rules === []) {
             return; // Most fields and every untyped-rule item land here: nothing to check.
         }
+        if ($value === Clear::Value) {
+            return; // An order to empty the field, not a value of it: its rules are not about it.
+        }
         if ($value instanceof \BackedEnum) {
             $value = $value->value;
         }
@@ -158,6 +161,10 @@ final class Constraints
     /** Each item of a list is hydrated as the declared scalar type and checked against the item rules. */
     private static function assertItems(mixed $value, mixed $limit, string $where): void
     {
+        if ($value instanceof \TypedArray\TypedArray) {
+            // A collection already checked the type and the rules it knows; this checks the rest (`format`...).
+            $value = $value->getArrayCopy();
+        }
         if (!is_array($value) || !array_is_list($value)) {
             throw new \UnexpectedValueException("Expected a list for items at $where.");
         }

@@ -21,7 +21,12 @@ final class RawMediaTest extends TestCase {
                 $spec = ['method' => 'POST', 'path' => '/raw', 'responseType' => 'string', 'responseMediaType' => 'text/plain',
                     'requestMediaType' => $encoding === 'text' ? 'text/plain' : 'application/octet-stream',
                     'requestBody' => ['type' => $encoding === 'text' ? 'string' : 'stream', 'nullable' => false, 'required' => false, 'encoding' => $encoding]];
-                return $present ? $this->executeBody($spec, $value, parameters: $params) : $this->executeArguments($spec, parameters: $params);
+                $query = [];
+                if ($params !== null) {
+                    $values = $params->initializedProperties();
+                    $present = array_key_exists('body', $values); $value = $values['body'] ?? null; $query = ['body' => $values['queryBody'] ?? null];
+                }
+                return $this->executeOperation($spec, new \SDKGenerator\Runtime\RequestInput(query: $query, body: $value, bodyPresent: $present));
             }
             public function get(): mixed { return $this->executeOperation(['method' => 'GET', 'path' => '/raw', 'success' => [200, 201, 202, 204],
                 'responseTypes' => [200 => ['type' => 'string', 'schemaNullable' => false, 'mediaType' => 'text/plain'], 201 => ['type' => 'int', 'schemaNullable' => false], 202 => ['type' => \Psr\Http\Message\ResponseInterface::class, 'schemaNullable' => false], 204 => ['type' => null, 'schemaNullable' => false]]]); }
@@ -42,7 +47,6 @@ final class RawMediaTest extends TestCase {
     public function testPsrStreamIsReusedRewoundAndWorksInOperationDto(): void {
         [$client, $http] = $this->setupClient(); $stream = Utils::streamFor("\0\xffstream"); $stream->seek(3);
         $params = new class((object) ['body' => $stream, 'queryBody' => 'separate']) extends DTO {
-            public const array OPERATION_FIELDS = ['query' => ['body' => 'queryBody']]; public const bool OPERATION_BODY = true;
             public string|\Psr\Http\Message\StreamInterface $body; public ?string $queryBody;
         };
         $client->post('binary', null, params: $params);

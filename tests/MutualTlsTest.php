@@ -29,7 +29,7 @@ final class MutualTlsClient extends ApiClient
 
     public function ping(): mixed
     {
-        return $this->executeArguments(['method' => 'GET', 'path' => '/ping', 'success' => [204], 'security' => [['Mtls' => []]]]);
+        return $this->executeInputs(['method' => 'GET', 'path' => '/ping', 'success' => [204], 'security' => [['Mtls' => []]]]);
     }
 }
 

@@ -16,14 +16,14 @@ final class MultipartSerializer
     /**
      * @param array<string,array{contentType:?string,filename?:string,json?:bool,nested?:bool}> $parts Wire field metadata.
      */
-    public static function encode(Model $body, array $parts): MultipartStream
+    public static function encode(DTO|FormBody $body, array $parts): MultipartStream
     {
         foreach ($parts as $name => $part) {
             self::assertPart((string) $name, $part);
         }
         $elements = [];
         $usedStreams = [];
-        foreach (get_object_vars($body->multipartSerializeForRequest()) as $name => $value) {
+        foreach (get_object_vars($body instanceof FormBody ? $body->serializeForRequest(true) : $body->multipartSerializeForRequest()) as $name => $value) {
             if (!isset($parts[$name])) {
                 throw new \InvalidArgumentException("Missing multipart metadata for $name.");
             }

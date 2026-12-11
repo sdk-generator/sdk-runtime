@@ -48,21 +48,21 @@ final class NativeSchemasTest extends TestCase {
         $this->expectException(\UnexpectedValueException::class); $model->validate();
     }
     public function testRequiredNullableWireParametersCannotDisappearDuringSerialization(): void {
-        $model = new class((object) ['value' => null]) extends DTO {
+        $model = new class extends \SDKGenerator\Runtime\QueryParams {
             public const array REQUIRED_FIELDS = ['value'];
-            public const array OPERATION_FIELDS = ['query' => ['value' => 'value']];
             public int|string|null $value;
         };
+        $model->value = null;
         $this->expectException(\UnexpectedValueException::class);
-        $model->validateForRequest();
+        $model->validateLevel('request');
     }
     public function testOptionalHttpParameterNullRetainsOmissionSemantics(): void {
-        $model = new class((object) ['value' => null]) extends DTO {
-            public const array OPERATION_FIELDS = ['query' => ['value' => 'value']];
+        $model = new class extends \SDKGenerator\Runtime\QueryParams {
             protected const array VALIDATION = ['value' => ['schema' => ['type' => ['string', 'integer']]]];
             public int|string|null $value;
         };
-        $model->validateForRequest(); self::assertNull($model->value);
-        $model->value = 'valid'; $model->validateForRequest(); self::assertSame('valid', $model->value);
+        $model->value = null;
+        $model->validateLevel('request'); self::assertNull($model->value);
+        $model->value = 'valid'; $model->validateLevel('request'); self::assertSame('valid', $model->value);
     }
 }

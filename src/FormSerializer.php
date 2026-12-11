@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * Form fields share the query expansion rules, with HTML form percent-encoding.
  *
@@ -11,19 +13,19 @@ namespace SDKGenerator\Runtime;
 final class FormSerializer
 {
     /** @param array<string,'multi'|'csv'|'ssv'|'tsv'|'pipes'|'form-object'|'form-object-explode'|'deepObject'|'nested'> $formats */
-    public static function encode(Model $body, array $formats = []): string
+    public static function encode(DTO|FormBody $body, array $formats = []): string
     {
         foreach ($formats as $format) {
             self::assertFormat($format);
         }
         $fields = [];
-        foreach (get_object_vars($body->jsonSerializeForRequest()) as $name => $value) {
+        foreach (get_object_vars($body instanceof FormBody ? $body->serializeForRequest() : $body->jsonSerializeForRequest()) as $name => $value) {
             $fields[$name] = ($formats[$name] ?? null) === 'nested'
                 ? $value
                 : ($value instanceof \stdClass && in_array($formats[$name] ?? null, ['form-object', 'form-object-explode', 'deepObject'], true)
                     ? $value : self::field($value));
         }
-        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray|\stdClass|null> $fields A `nested` field is any JSON value, which the query serializer reads as such. */
+        /** @var array<string, scalar|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null> $fields A `nested` field is any JSON value, which the query serializer reads as such. */
         return QuerySerializer::encode($fields, $formats, PHP_QUERY_RFC1738);
     }
 

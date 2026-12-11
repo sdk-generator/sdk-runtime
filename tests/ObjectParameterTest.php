@@ -26,21 +26,20 @@ class FlatParameterDto extends DTO {
 }
 class FlatParameterPath extends DTO {
     public const array REQUIRED_FIELDS = ['selector'];
-    public const array OPERATION_FIELDS = ['path' => ['selector' => 'selector'], 'query' => [], 'header' => []];
     public FlatParameterDto $selector;
 }
 class FlatParameterPayload extends DTO {
-    public const bool OPERATION_BODY = true;
-    public const array OPERATION_FIELDS = ['path' => [], 'query' => ['filter' => 'filter', 'body' => 'queryBody'], 'header' => ['X-Filter' => 'filter']];
     public FlatParameterDto $filter;
     public string $queryBody;
     public User $body;
 }
 class FlatParameterClient extends ApiClient {
     public function submit(DTO $path, DTO $payload): void {
-        $this->executeArguments(['method' => 'POST', 'path' => '/items/{selector}', 'success' => [204],
+        $this->executeOperation(['method' => 'POST', 'path' => '/items/{selector}', 'success' => [204],
             'pathSerialization' => ['selector' => 'object'], 'headerSerialization' => ['X-Filter' => 'object-explode'],
-            'querySerialization' => ['filter' => 'form-object']], path: $path, parameters: $payload);
+            'querySerialization' => ['filter' => 'form-object']], new \SDKGenerator\Runtime\RequestInput(
+                path: ['selector' => $path->selector], query: ['filter' => $payload->filter, 'body' => $payload->queryBody],
+                headers: ['X-Filter' => $payload->filter], body: $payload->body));
     }
 }
 final class ObjectParameterTest extends TestCase {

@@ -15,7 +15,7 @@ final class TestClient extends ApiClient
         'method' => 'GET',
         'path' => '/users/{id}',
         'security' => [['Bearer' => []]],
-        'errors' => [404 => Address::class],
+        'errorResponses' => [404 => ['type' => Address::class, 'schemaNullable' => false]],
         'responseType' => User::class,
         'validation' => ['id' => ['minimum' => 1]],
     ];

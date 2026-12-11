@@ -1,15 +1,16 @@
 # Validation
 
-Validation is about what **you** put into a model, and it happens where you put it: a mistake surfaces where it is made and not as a confusing server error. **A call only serializes the request, and an answer is read as the API sent it.**
+Model rules run when you assign fields or construct a populated model. Use explicit validation when you need to check the whole model. Native request bodies can also carry rules specific to the operation.
 
 | When | What is checked | Failure |
 | --- | --- | --- |
 | You assign a property (`$user->age = 5`) | The rules of that property, once, through a PHP 8.4 `set` hook that the generator writes on every property that has rules | `UnexpectedValueException`; the value is not stored |
-| You build a model from JSON (`new Model($json)`) | Each property as it is set (same hook), then which fields are required and the rules of the model as a whole | `UnexpectedValueException` |
-| A collection or map changes (`append`, `$list[] = x`, `$map['k'] = v`) | The item rules, and the rules of the whole collection | `UnexpectedValueException` |
-| You ask: `$model->validate()` | Everything, including what is inside the model | `UnexpectedValueException` |
-| A request is sent | **Nothing.** The parameters and the body are serialized (JSON, a form, multipart, raw bytes) as they are. Only what cannot be put on the wire at all fails: a missing path parameter, a value a format cannot express | `InvalidArgumentException` or `UnexpectedValueException`; nothing is sent |
-| An answer is read | **Nothing of ours**: no rule, no required field, no model check. The API has the last word; if it is wrong, the API's owner fixes it at the source. Only PHP's own errors refuse a value that does not fit its type (`TypeError`), or an enum case that does not exist (`ValueError`) | `InvalidResponseException`, with the raw response and the original error as its cause |
+| You build a DTO from decoded JSON (`new User($json)`) | The declared properties, required fields and model-level rules | `UnexpectedValueException`, `TypeError` or `ValueError` |
+| A collection or map changes (`append`, `$list[] = $value`, `$map['key'] = $value`) | Item rules and container rules | `TypeError` or `\TypedArray\RuleViolation` for a typed list. `UnexpectedValueException` for a broken map rule |
+| You call `$model->validate()` or `$dto->validateForResponse()` | Required fields, rules, and nested models, maps and collections | `UnexpectedValueException` or `\TypedArray\RuleViolation` for a rule violation |
+| You call `$list->validateContents()` | The typed list's item types, item rules and list rules | `TypeError` or `\TypedArray\RuleViolation` |
+| A request is sent | Operation rules on native bodies and values needed for serialization, such as a path parameter | `InvalidArgumentException` or `UnexpectedValueException` before dispatch |
+| A response body is read | JSON syntax where applicable, the declared PHP types and enum cases. Schema rules and required fields are checked on demand | `InvalidResponseException` with the raw response and the original cause |
 
 `json_encode($model)` and `(string) $model` only serialize.
 
@@ -33,7 +34,7 @@ Rules come from the API's schema. You do not write them; this is what they mean.
 | `minProperties`, `maxProperties` | objects, maps | Number of fields |
 | composition and conditions (`allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`/`else`, `contains`, dependent rules, tuple prefixes, `propertyNames`…) | all | Evaluated from the original schema by an embedded JSON Schema validator |
 
-A model you build is checked when built and when you assign to it; it is not checked again when a request is sent, so `$model->validate()` is the way to check a whole model you changed in place. `json_encode($model)` and `(string) $model` only serialize. Direction matters: `readOnly` fields are not required or sent in a request; `writeOnly` fields are not expected in a response.
+When you construct an empty DTO and set fields one at a time, call `validateForRequest()` before sending if you want to check the whole request. Request validation excludes `readOnly` fields. Response validation excludes `writeOnly` fields from required-field and field-rule checks.
 
 ## Formats
 
@@ -53,4 +54,4 @@ Supported formats, and where they differ from the standard, are listed in [FORMA
 
 ## Turning validation off
 
-There is nothing to turn off in a call or in an answer: they are not validated. What you assign is, and that is the part that catches your mistakes; if a rule in a generated SDK is wrong, fix the specification or regenerate.
+The SDK applies generated input rules automatically. If a rule is wrong, fix the API specification and regenerate the SDK.

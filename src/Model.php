@@ -3,11 +3,15 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
- * Fields, validation and serialization shared by models and operation inputs.
- * Models declare fields and REQUIRED_FIELDS; behavior is inherited once.
- * Type conversion, value rules and JSON output are delegated to Hydrator,
- * Constraints and Serializer.
+ * Typed fields and their rules, shared by JSON models (DTO), parameters (Param) and form bodies (FormBody).
+ *
+ * A model is its public properties: each is called like its field on the wire, or carries its wire name in a `Wire`
+ * attribute when that name cannot be a PHP identifier. A value is typed by its property and checked by its `set` hook (see
+ * assigning()) when it comes in. How the fields travel (JSON, query string, headers, cookies, form) is the subclass's
+ * business.
  */
 abstract class Model
 {
@@ -15,56 +19,12 @@ abstract class Model
     protected const array REQUIRED_FIELDS = [];
     /** @var array<string, array<string, mixed>> Field => rules (see Constraints). */
     protected const array VALIDATION = [];
-    /** @var array<string,mixed> */
-    protected const array MODEL_VALIDATION = [];
-    /** @var array<string, string> JSON name => PHP property name, for names that are not valid or unique PHP identifiers. */
-    protected const array PROPERTY_MAP = [];
-    /** @var array<string, string> PHP property name => JSON name. */
-    protected const array WIRE_PROPERTY_MAP = [];
-    /** @var list<string> Fields that are sent in no request. */
-    protected const array READ_ONLY_FIELDS = [];
-    /** @var list<string> Fields that are present in no response. */
-    protected const array WRITE_ONLY_FIELDS = [];
-    /** @var array<string, array<string, string>> Where each parameter of an operation input travels: location => wire name => property. */
-    protected const array OPERATION_FIELDS = [];
-    /** @var array<string, mixed> Rules for the values of undeclared (additional) properties. */
-    protected const array ADDITIONAL_PROPERTIES_VALIDATION = [];
-
-    /** @var array<class-string, bool> Whether the class is a subtype that must agree with its discriminator. */
-    private static array $discriminated = [];
 
     /** @var array<class-string, list<string>> Properties whose `set` hook checks their rules (see assigning()). */
     private static array $hooked = [];
 
-    /** While above zero, a JSON property the model does not declare is ignored instead of rejected. */
+    /** While above zero, an answer is being read: no rule runs and an undeclared member is ignored. */
     private static int $tolerant = 0;
-
-    /** Check raw constructor data before DTO hydration can convert its representation. */
-    protected function validateConstructionInput(object $json): void
-    {
-        if (!self::isReadingResponse() && array_key_exists('jsonSchema', static::MODEL_VALIDATION)) {
-            Constraints::validate(SchemaValidator::snapshot($json), ['jsonSchema' => static::MODEL_VALIDATION['jsonSchema']], static::class);
-        }
-    }
-
-    /**
-     * Sets one member of a JSON object on the model: the property it maps to, or an additional property.
-     * A generated model overrides this with a `match` that converts the common cases inline, and hands every other
-     * member to `parent::assignMember()`, which handles whatever the model declares.
-     *
-     * Generator contract (docs/PUBLIC_API.md, tier 2): generated models call it, so it stays within a major version.
-     * Applications do not call it.
-     */
-    protected function assignMember(string $name, mixed $value): void
-    {
-        $propertyName = static::PROPERTY_MAP[$name] ?? $name;
-        $where = static::class . "::$name";
-        if (property_exists($this, $propertyName)) {
-            $this->{$propertyName} = Hydrator::hydrateProperty($this, $propertyName, $value, $where);
-        } elseif (self::$tolerant === 0 || defined(static::class . '::ADDITIONAL_PROPERTIES_TYPE')) {
-            AdditionalPropertyStore::put($this, $name, $this->hydrateAdditional($value, $where));
-        }
-    }
 
     /**
      * Runs $work reading an API's answer: the answer is trusted, so no rule, required field or model check runs
@@ -96,52 +56,6 @@ abstract class Model
         return self::$tolerant > 0;
     }
 
-    /** @return list<string> Fields that do not travel in the given direction (readOnly in requests, writeOnly in responses). */
-    private function directionalFields(bool $request, bool $response): array
-    {
-        return $request
-            ? static::READ_ONLY_FIELDS
-            : ($response ? static::WRITE_ONLY_FIELDS : []);
-    }
-
-    private function hydrateAdditional(mixed $value, string $where): mixed
-    {
-        if (!defined(static::class . '::ADDITIONAL_PROPERTIES_TYPE')) {
-            throw new \InvalidArgumentException("Unknown JSON property $where.");
-        }
-        $type = constant(static::class . '::ADDITIONAL_PROPERTIES_TYPE');
-        $nullable = constant(static::class . '::ADDITIONAL_PROPERTIES_NULLABLE');
-        if (!is_string($type) || !is_bool($nullable)) {
-            throw new \LogicException(static::class . ' declares malformed additional-properties metadata.');
-        }
-        return Hydrator::hydrate($value, $type, $nullable, $where);
-    }
-
-    public function setAdditionalProperty(string $name, mixed $value): void
-    {
-        if (property_exists($this, $name) || array_key_exists($name, static::PROPERTY_MAP)) {
-            throw new \InvalidArgumentException("Property " . static::class . "::$name is declared; assign it directly.");
-        }
-        if (!defined(static::class . '::ADDITIONAL_PROPERTIES_TYPE')) {
-            throw new \InvalidArgumentException("Additional properties are not allowed by " . static::class . '.');
-        }
-        $where = static::class . "::$name";
-        $converted = $this->hydrateAdditional($value, $where);
-        Constraints::validate($converted, static::ADDITIONAL_PROPERTIES_VALIDATION, $where);
-        AdditionalPropertyStore::put($this, $name, $converted);
-    }
-
-    public function getAdditionalProperty(string $name): mixed
-    {
-        return AdditionalPropertyStore::all($this)[$name] ?? null;
-    }
-
-    /** @return array<string, mixed> */
-    public function additionalProperties(): array
-    {
-        return AdditionalPropertyStore::all($this);
-    }
-
     /**
      * The properties that hold a value. (`get_object_vars()` is not used: with a `set` hook, PHP reports an
      * uninitialized property as null, and a field that was never set must stay absent.)
@@ -161,37 +75,53 @@ abstract class Model
         return $values;
     }
 
-    /** @return array<string, mixed> */
-    private function fields(): array
+    /**
+     * The properties that hold a value, under their wire names.
+     *
+     * @internal Used by the runtime itself; not covered by the backward-compatibility promise.
+     * @return array<string, mixed>
+     */
+    public function wireValues(): array
     {
-        $declared = $this->initializedProperties();
-        $additional = AdditionalPropertyStore::all($this);
-        return $additional === [] ? $declared : array_replace($declared, $additional);
+        $values = $this->initializedProperties();
+        $names = Wire::names(static::class);
+        if ($names === []) {
+            return $values;
+        }
+        $wire = [];
+        foreach ($values as $property => $value) {
+            $wire[$names[$property] ?? $property] = $value;
+        }
+        return $wire;
     }
 
-    /** @param array<string, mixed> $defined The model's fields, declared and additional. */
-    private function assertRequiredFields(array $defined, bool $request = false, bool $response = false): void
+    /** @return array<string, mixed> The fields the model's checks look at: its properties, and what a subclass adds. */
+    protected function fields(): array
     {
-        $required = static::REQUIRED_FIELDS;
-        if ($required === []) {
-            return;
-        }
-        // Neutral construction verifies common requirements immediately.
-        // A field marked readOnly or writeOnly is required only when the
-        // surrounding operation supplies its direction (response or request).
-        $skipped = !$request && !$response
-            ? array_merge(static::READ_ONLY_FIELDS, static::WRITE_ONLY_FIELDS)
-            : $this->directionalFields($request, $response);
-        foreach ($required as $name) {
-            if ($request && array_key_exists($name, $defined) && $defined[$name] === null) {
-                foreach (static::OPERATION_FIELDS as $names) {
-                    if (in_array($name, $names, true)) {
-                        throw new \UnexpectedValueException("Required wire parameter " . static::class . "::$name cannot be omitted as null.");
-                    }
-                }
+        return $this->initializedProperties();
+    }
+
+    /** @return list<string> Fields left out of the checks in this mode (see DTO: readOnly and writeOnly). */
+    protected function fieldsNotIn(string $mode): array
+    {
+        return [];
+    }
+
+    /** Whether a field is an operation parameter, which null never stands for. */
+    protected function isParameter(string $field): bool
+    {
+        return false;
+    }
+
+    /** @param array<string, mixed> $defined */
+    private function assertRequiredFields(array $defined, string $mode): void
+    {
+        foreach (static::REQUIRED_FIELDS as $name) {
+            if ($mode === 'request' && array_key_exists($name, $defined) && $defined[$name] === null && $this->isParameter($name)) {
+                throw new \UnexpectedValueException('Required wire parameter ' . static::class . "::$name cannot be omitted as null.");
             }
-            if (!in_array($name, $skipped, true) && !array_key_exists($name, $defined)) {
-                throw new \UnexpectedValueException("Required JSON property " . static::class . "::$name is absent.");
+            if (!array_key_exists($name, $defined) && !in_array($name, $this->fieldsNotIn($mode), true)) {
+                throw new \UnexpectedValueException('Required property ' . static::class . "::$name is absent.");
             }
         }
     }
@@ -203,17 +133,7 @@ abstract class Model
      */
     public function validate(): void
     {
-        $this->validateWithMode();
-    }
-
-    public function validateForRequest(): void
-    {
-        $this->validateWithMode(true, false);
-    }
-
-    public function validateForResponse(): void
-    {
-        $this->validateWithMode(false, true);
+        $this->validateWithMode('neutral');
     }
 
     /**
@@ -224,16 +144,15 @@ abstract class Model
     public function validateLevel(string $mode): void
     {
         $fields = $this->fields();
-        $this->assertRequiredFields($fields, $mode === 'request', $mode === 'response');
+        $this->assertRequiredFields($fields, $mode);
         $this->checkModelRules($fields, $mode);
         $this->checkFieldRules($fields, $mode, true);
     }
 
-    private function validateWithMode(bool $request = false, bool $response = false): void
+    protected function validateWithMode(string $mode): void
     {
-        $mode = $request ? 'request' : ($response ? 'response' : 'neutral');
         $fields = $this->fields();
-        $this->assertRequiredFields($fields, $request, $response);
+        $this->assertRequiredFields($fields, $mode);
         $this->checkModelRules($fields, $mode);
         $this->checkFieldRules($fields, $mode, false);
         foreach ($fields as $value) {
@@ -243,28 +162,13 @@ abstract class Model
         }
     }
 
-    /** @param array<string, mixed> $fields */
-    private function checkModelRules(array $fields, string $mode): void
+    /**
+     * Rules about the model as a whole. A plain model has none (see DTO).
+     *
+     * @param array<string, mixed> $fields
+     */
+    protected function checkModelRules(array $fields, string $mode): void
     {
-        if (static::MODEL_VALIDATION !== []) {
-            Constraints::validate($this->serializeValidated($mode), static::MODEL_VALIDATION, static::class, $mode);
-        }
-        if (self::$discriminated[static::class] ??= defined(static::class . '::DISCRIMINATOR_BASE') && constant(static::class . '::DISCRIMINATOR_BASE') !== static::class) {
-            /** @var string $property */
-            $property = constant(static::class . '::DISCRIMINATOR_PROPERTY');
-            /** @var array<string, class-string> $mapping */
-            $mapping = constant(static::class . '::DISCRIMINATOR_MAPPING');
-            $json = Serializer::fields($fields, [], static::WIRE_PROPERTY_MAP, 'neutral');
-            $selected = Discriminator::select($json, $property, $mapping, static::class);
-            if (!$this instanceof $selected) {
-                throw new \UnexpectedValueException('Discriminator disagrees with the hydrated class at ' . static::class . '.');
-            }
-        }
-        if (static::ADDITIONAL_PROPERTIES_VALIDATION !== []) {
-            foreach (AdditionalPropertyStore::all($this) as $name => $value) {
-                Constraints::validate($value, static::ADDITIONAL_PROPERTIES_VALIDATION, static::class . "::$name", $mode);
-            }
-        }
     }
 
     /**
@@ -273,13 +177,16 @@ abstract class Model
      */
     private function checkFieldRules(array $fields, string $mode, bool $skipHooked): void
     {
-        $skipped = static::VALIDATION === [] ? [] : $this->directionalFields($mode === 'request', $mode === 'response');
-        if ($skipHooked && static::VALIDATION !== []) {
+        if (static::VALIDATION === []) {
+            return;
+        }
+        $skipped = $this->fieldsNotIn($mode);
+        if ($skipHooked) {
             $skipped = array_merge($skipped, self::hookedFields());
         }
         foreach (static::VALIDATION as $field => $rules) {
             if (!property_exists($this, $field)) {
-                throw new \LogicException("Validation refers to an unknown field " . static::class . "::$field.");
+                throw new \LogicException('Validation refers to an unknown field ' . static::class . "::$field.");
             }
             if (!array_key_exists($field, $fields) || ($fields[$field] === null && !$this->rulesApplyToNull($field, $rules)) || in_array($field, $skipped, true)) {
                 continue;
@@ -328,11 +235,10 @@ abstract class Model
     /** @param array<string,mixed> $rules */
     private function rulesApplyToNull(string $field, array $rules): bool
     {
-        if (!array_key_exists('const', $rules) && !array_key_exists('enum', $rules) && !array_key_exists('schema', $rules) && !array_key_exists('jsonSchema', $rules)) { return false; }
-        foreach (static::OPERATION_FIELDS as $names) {
-            if (in_array($field, $names, true)) { return false; }
+        if (!array_key_exists('const', $rules) && !array_key_exists('enum', $rules) && !array_key_exists('schema', $rules) && !array_key_exists('jsonSchema', $rules)) {
+            return false;
         }
-        return true;
+        return !$this->isParameter($field);
     }
 
     /**
@@ -342,16 +248,20 @@ abstract class Model
      */
     public static function validateNestedValue(mixed $value, string $mode): void
     {
-        if ($value instanceof self || $value instanceof Map) {
+        if ($value instanceof DTO || $value instanceof Map) {
             match ($mode) {
                 'request' => $value->validateForRequest(),
                 'response' => $value->validateForResponse(),
                 default => $value->validate(),
             };
+        } elseif ($value instanceof self) {
+            $value->validate();
         } elseif ($value instanceof AnyOf) {
             $value->validateForMode($mode);
         } elseif ($value instanceof TypedArray || is_array($value)) {
-            if ($value instanceof TypedArray) { $value->validateForMode($mode); }
+            if ($value instanceof TypedArray) {
+                $value->validateContents();
+            }
             foreach ($value as $item) {
                 if (is_object($item) || is_array($item)) {
                     self::validateNestedValue($item, $mode);
@@ -359,28 +269,4 @@ abstract class Model
             }
         }
     }
-
-    public function jsonSerializeForRequest(): object
-    {
-        return $this->serializeValidated('request');
-    }
-
-    public function jsonSerializeForResponse(): object
-    {
-        return $this->serializeValidated('response');
-    }
-
-    /** @internal Called by Serializer after the owning model has been validated. */
-    public function serializeValidated(string $mode): object
-    {
-        $excluded = $mode === 'request' ? static::READ_ONLY_FIELDS : static::WRITE_ONLY_FIELDS;
-        return Serializer::fields($this->fields(), $excluded, static::WIRE_PROPERTY_MAP, $mode);
-    }
-
-    /** @internal Multipart fields preserve direct PSR uploads, which are not JSON values. */
-    public function multipartSerializeForRequest(): object
-    {
-        return Serializer::fields($this->fields(), static::READ_ONLY_FIELDS, static::WIRE_PROPERTY_MAP, 'request', true);
-    }
-
 }

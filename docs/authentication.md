@@ -223,7 +223,7 @@ try {
 }
 ```
 
-Nothing is sent in that case, and the message names the scopes, never the token. Ask for the scopes you need in `OAuth2Options(scopes: [...])`.
+The request is stopped before dispatch. `InsufficientScopeException` reports the missing and granted scopes. For a template like `view_categories:{projectKey}`, the comparison uses the current `projectKey` path value. With project `store-1`, ask the provider for `view_categories:store-1` in `OAuth2Options(scopes: [...])`.
 
 The check is made only when the scopes are known. A token you pass as a string, a provider of your own that does not implement `ScopeAwareTokenProvider`, and a token for which the server named no scope while none were requested are trusted: the API has the last word. When a scheme lists alternatives (any one of them will do), the runtime tries each in turn and fails only if none is met.
 

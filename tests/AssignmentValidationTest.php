@@ -100,7 +100,7 @@ final class AssignmentValidationTest extends TestCase
 
     public function testACollectionYouBuildChecksItsItemsAndOneBuiltFromAnAnswerTrustsTheHydrator(): void
     {
-        $collection = new class([1, 2]) extends \SDKGenerator\Runtime\TypedArray {
+        $collection = new class([1, 2]) extends \TypedArray\TypedArray {
             protected string $expected_type = 'integer';
         };
         $class = $collection::class;
@@ -111,7 +111,7 @@ final class AssignmentValidationTest extends TestCase
             self::addToAssertionCount(1);
         }
         // From an answer, the hydrator has typed each item already: the library does not check them a second time.
-        $built = DTO::readingResponse(static fn () => new $class([1, 2, 3]));
+        $built = DTO::readingResponse(static fn () => \SDKGenerator\Runtime\Hydrator::hydrate([1, 2, 3], $class, false, 'answer'));
         self::assertSame([1, 2, 3], $built->getArrayCopy());
     }
 

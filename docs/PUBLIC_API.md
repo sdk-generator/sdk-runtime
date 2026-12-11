@@ -1,5 +1,7 @@
 # Public API and compatibility promise
 
+> This guide covers the 3.x runtime and SDKs generated for it. For the published 2.1.0 API, see the [2.1.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v2.1.0/docs).
+
 From **1.0.0** this package follows [Semantic Versioning](https://semver.org/). This document defines what is covered. Anything not listed as stable is free to change in any release.
 
 The promise is checked mechanically: `tests/Fixtures/public-api.txt` is a reflection snapshot of every public and protected member of the stable classes below, and `tests/PublicApiTest.php` fails when the code and the snapshot differ (see [Checking the API](#checking-the-api)).
@@ -7,7 +9,7 @@ The promise is checked mechanically: `tests/Fixtures/public-api.txt` is a reflec
 ## Supported platform
 
 - PHP 8.4 and newer. Dropping a PHP version is a major change.
-- Runtime dependencies keep their current major ranges (`guzzlehttp/guzzle ^7.9`, `guzzlehttp/psr7 ^1.9.1 || ^2.0`, `opis/json-schema ^2.6.1`, `psr/http-client ^1.0`, `psr/http-message ^1.1 || ^2.0`, `sdk-generator/typed-array ^1.4.0`). Widening a range is a minor change; narrowing or raising a major is a major change.
+- Runtime dependencies keep their current major ranges (`guzzlehttp/guzzle ^7.9`, `guzzlehttp/psr7 ^1.9.1 || ^2.0`, `opis/json-schema ^2.6.1`, `psr/http-client ^1.0`, `psr/http-message ^1.1 || ^2.0`, `sdk-generator/typed-array ^1.5.0`). Widening a range is a minor change; narrowing or raising a major is a major change.
 
 ## Tier 1: stable public API
 
@@ -15,17 +17,16 @@ Application code and generated SDKs may rely on these classes: constructors, pub
 
 **Client and operations**
 
-- `ApiClient`: `connect()`, `resource()`, `serverUrl()`, `lastResponse()`, and the protected `executeOperation()`, `executeArguments()`, `executeBody()`, `SECURITY_SCHEMES` and `SERVERS` for SDK authors. A client never changes after it is created: every option (middleware, retry and redirect policies, server choice) is set in `Configuration`.
+- `ApiClient`: `connect()`, `resource()`, `serverUrl()`, `lastResponse()`, and the protected `executeInputs()`, `executeOperation()`, `SECURITY_SCHEMES` and `SERVERS` for SDK authors. A client never changes after it is created: every option (middleware, retry and redirect policies, server choice) is set in `Configuration`.
 - `Configuration`: the connection options an SDK `Configuration` extends.
 - `Operation`: the operation metadata format (see [Operation metadata](#operation-metadata)); `RequestInput`: the values of one call, for `executeOperation()`.
 - `ApiException`: `response`, `error`, `payload` and the previous exception. `InvalidResponseException`: `response` and the original failure as the previous exception.
 
 **Models and collections** (extension points for generated code)
 
-- `Model` owns common fields and validation. `DTO` adds JSON hydration and JSON interfaces. `Param`, `QueryParams`, `Headers` and `CookieParams` expose initialized wire parameters through `toArray()`. `QueryParams` and `FormBody` also stringify through the existing serializers using generated metadata. `FormBody` accepts named fields. `Omitted` provides `Omitted::Value`, which distinguishes an omitted argument from explicit null.
+- `Model` owns typed fields and their rules (`REQUIRED_FIELDS`, `VALIDATION`). A property normally shares its wire name, including PHP property names such as `$class`, `$private` and `$empty`. A property with a different wire name carries a `Wire` attribute such as `#[Wire('X-Mode')]`. The runtime reads those attributes once per class. `DTO` adds everything JSON brings: hydration, readOnly and writeOnly fields, additional properties, discriminators, `MODEL_VALIDATION` and the JSON interfaces. `Param`, `PathParams`, `QueryParams`, `Headers` and `CookieParams` expose initialized parameters under their wire names through `toArray()`. `QueryParams` and `FormBody` also stringify through the existing serializers using generated metadata. `FormBody` accepts named values or an object containing values of the declared PHP types. `Omitted` provides `Omitted::Value`, which distinguishes an omitted argument from explicit null. `Clear` provides `Clear::Value`, the empty string an API takes to clear a field: a property typed `string|Clear` (or `AddressDTO|Clear`) sends `""` for it, reads `""` as it, and never checks the field's own rules against it.
 
-- `DTO`, `Request`, `Response`: construction from JSON, validation, serialization and additional properties; protected constants `VALIDATION`, `MODEL_VALIDATION`.
-- `TypedArray`: constants `ITEM_VALIDATION`, `COLLECTION_VALIDATION`.
+- `DTO`, `Request` and `Response` support construction from JSON, explicit directional validation, serialization and additional properties. Additional properties use wire names. The protected constants include `VALIDATION` and `MODEL_VALIDATION`. See the [JSON and form examples](using-an-sdk.md#json-and-form-inputs).
 - `Map`: constants `VALUE_TYPE`, `VALUE_NULLABLE`, `VALUE_VALIDATION`, `MAP_VALIDATION`.
 - `AnyOf`, `OneOf`: constants `TYPES`, `SELECTOR`, `FALLBACK`, `BRANCH_SCHEMAS`, `SCHEMA_DEFINITIONS`, `DISCRIMINATOR_PROPERTY`, `DISCRIMINATOR_MAPPING`, and `fromValue()` / `matchedVariants()`.
 
@@ -50,7 +51,7 @@ Application code and generated SDKs may rely on these classes: constructors, pub
 Generated SDKs describe each operation as an array that `Operation::fromArray()` turns into an `Operation`. This format is part of the contract between a generated SDK and the runtime:
 
 - Existing keys keep their name, type and meaning within a major version.
-- New keys always have a default, so an SDK generated for a given 2.x runtime keeps working with every later 2.y.
+- New keys have defaults so an SDK generated for an earlier minor release works on later minor releases in that runtime major.
 - Unknown keys are rejected, so an SDK that uses a newer key requires a runtime that knows it. Generated SDKs therefore require the compatible minor range of the runtime version that introduced the keys they use.
 
 ## Tier 2: generator contract
@@ -64,6 +65,7 @@ This contract covers helpers called by `sdk-generator` at build time and by gene
 - `Constraints::compileSchema()` and `Constraints::validate()`
 - `FormatValidator::check()` and `FormatValidator::asserted()` (see [FORMATS.md](FORMATS.md))
 - `DTO::assignMember()` and `DTO::assigning()`, which every generated model calls. They are not tagged `@internal`, because code outside the runtime (the generated SDK) calls them and static analysis (PHPStan) reports a call to an `@internal` member from another package.
+- `Param::USES_WIRE_ATTRIBUTES` defaults to `true`. A generated subclass can declare `protected const bool USES_WIRE_ATTRIBUTES = false;` when its fields, including inherited fields, have no `#[Wire]` attributes. This lets `toArray()` use the initialized fields directly.
 
 ## Tier 3: internal
 
@@ -103,6 +105,6 @@ A feature is deprecated with a `@deprecated` tag naming the version and the repl
 
 `RequestInput` accepts either legacy query/header arrays or typed `QueryParams`/`Headers` and an optional `CookieParams`. `ApiClient` delegates input and URL preparation to the existing builders. `QueryParams::__toString()` emits the query string; `toQueryString()` additionally accepts security overrides. `Headers::toArray()` emits the PSR-7 map of string values (`__toString()` is its textual header-block view). `CookieParams::__toString()` emits the Cookie field value; cookie conflict handling remains shared with authentication.
 
-`DTO::toJsonForRequest()` emits JSON bytes with request-direction fields. The neutral `__toString()` behavior is preserved. For a referenced schema reused by form or multipart operations, the existing operation codecs adapt its Model fields without adding form or multipart methods to DTO. `FormBody::__toString()` supplies its form body. These methods reuse the existing codecs and do not validate models. Construction and property assignment keep their automatic checks in `Model`.
+`DTO::toJsonForRequest()` emits JSON bytes with request-direction fields. The neutral `__toString()` behavior is preserved. For a referenced schema reused by form or multipart operations, the existing operation codecs adapt its Model fields without adding form or multipart methods to DTO. `FormBody::__toString()` supplies its form body. These methods serialize already-built models. Native bodies can also carry operation rules, which the runtime checks before sending. [Operation metadata](operation-metadata.md#request) Construction and property assignment keep their automatic checks in `Model`.
 
 Construction, assignment and output timing, including empty DTOs and constructor tradeoffs: [input lifecycle and examples](https://github.com/sdk-generator/sdk-generator/blob/4ebf851ac5ac9efe8520183b4ec167cc45647168/docs/INPUT_LIFECYCLE.md).

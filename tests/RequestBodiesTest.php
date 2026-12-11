@@ -16,7 +16,12 @@ final class RequestBodiesTest extends TestCase {
         return new class(\SDKGenerator\Runtime\Tests\Support\Cfg::make('https://example.test', transport: $transport)) extends ApiClient {
             public function post(mixed $body, array $contract, bool $present = true, ?DTO $params = null): mixed {
                 $spec = ['method' => 'POST', 'path' => '/items/{id}', 'requestMediaType' => 'application/problem+json', 'requestBody' => $contract];
-                return $present ? $this->executeBody($spec, $body, ['id' => 7], $params) : $this->executeArguments($spec, ['id' => 7], $params);
+                $query = [];
+                if ($params !== null) {
+                    $values = $params->initializedProperties();
+                    $present = array_key_exists('body', $values); $body = $values['body'] ?? null; $query = ['body' => $values['queryBody'] ?? null];
+                }
+                return $this->executeOperation($spec, new \SDKGenerator\Runtime\RequestInput(path: ['id' => 7], query: $query, body: $body, bodyPresent: $present));
             }
         };
     }
@@ -39,6 +44,28 @@ final class RequestBodiesTest extends TestCase {
             catch (\UnexpectedValueException) { self::assertCount(7, $transport->sent); }
         }
     }
+    public function testNativeBodyRulesAreCheckedBeforeDispatch(): void
+    {
+        $transport = new FakeTransport(new HttpResponse(200, '', []));
+        $client = $this->client($transport);
+        $unique = ['type' => Tags::class, 'nullable' => false, 'required' => true, 'rules' => ['uniqueItems' => true]];
+        $empty = ['type' => \stdClass::class, 'nullable' => false, 'required' => true,
+            'rules' => ['jsonSchema' => '{"type":"object","additionalProperties":false}']];
+        $client->post(new Tags(['a', 'b']), $unique);
+        $client->post(new \stdClass(), $empty);
+        self::assertSame('["a","b"]', $transport->sent[0]['body']);
+        self::assertSame('{}', $transport->sent[1]['body']);
+
+        foreach ([[new Tags(['a', 'a']), $unique], [(object) ['extra' => 1], $empty]] as [$body, $contract]) {
+            try {
+                $client->post($body, $contract);
+                self::fail('A native body that violates its operation contract reached HTTP.');
+            } catch (\UnexpectedValueException) {
+                self::assertCount(2, $transport->sent);
+            }
+        }
+    }
+
     public function testCollectionsMapsAndDirectionalModelsReuseSerialization(): void {
         $transport = new FakeTransport(new HttpResponse(200, '', []));
         $client = $this->client($transport);
@@ -57,8 +84,6 @@ final class RequestBodiesTest extends TestCase {
         $transport = new FakeTransport(new HttpResponse(200, '', []));
         $client = $this->client($transport);
         $params = new class((object) ['queryBody' => 'separate']) extends DTO {
-            public const array OPERATION_FIELDS = ['query' => ['body' => 'queryBody']];
-            public const bool OPERATION_BODY = true;
             public ?string $queryBody;
             public ?array $body;
         };

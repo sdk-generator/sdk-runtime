@@ -92,7 +92,7 @@ final class RealSecurityTest extends TestCase
 
             public function call(string $scheme): void
             {
-                $this->executeArguments(['method' => 'GET', 'path' => '/secure', 'success' => [204], 'security' => [[$scheme => []]]]);
+                $this->executeInputs(['method' => 'GET', 'path' => '/secure', 'success' => [204], 'security' => [[$scheme => []]]]);
             }
         };
 

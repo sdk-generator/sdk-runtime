@@ -16,9 +16,8 @@ class FileListPayload extends DTO
 {
     public const array REQUIRED_FIELDS = ['files'];
     protected const array VALIDATION = ['files' => ['minItems' => 1, 'maxItems' => 2, 'items' => ['type' => 'binary', 'rules' => []]]];
-    protected const array PROPERTY_MAP = ['upload-files' => 'files'];
-    protected const array WIRE_PROPERTY_MAP = ['files' => 'upload-files'];
     protected const array READ_ONLY_FIELDS = ['internal'];
+    #[\SDKGenerator\Runtime\Wire('upload-files')]
     public array $files;
     public array $internal;
 }

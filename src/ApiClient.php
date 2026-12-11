@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 use SDKGenerator\Runtime\Execution\InputBuilder;
 use SDKGenerator\Runtime\Execution\OperationPlan;
 use SDKGenerator\Runtime\Execution\PreparedRequest;
@@ -168,25 +170,15 @@ abstract class ApiClient
     }
 
     /**
-     * Run an operation from what a generated method receives: path values (or a parameter object that
-     * declares them), an optional parameter object for query, headers and cookies, and an optional body.
+     * Run an operation from what a generated method receives: its path values (or the path parameter group), its body
+     * (`Omitted::Value` leaves an optional one out) and its query, header and cookie parameters. Each input serializes itself.
      *
      * @param OperationSpec|Operation $operation
-     * @param array<string, scalar|\BackedEnum|list<scalar>|DTO|Map|TypedArray|\stdClass|null>|DTO $path
-     */
-    protected function executeArguments(array|Operation $operation, array|DTO $path = [], ?DTO $parameters = null, ?DTO $body = null): mixed
-    {
-        $spec = $operation instanceof Operation ? $operation : Operation::fromArray($operation);
-        return $this->run($spec, InputBuilder::build($spec, $path, $parameters, $body, $body !== null));
-    }
-
-    /** Execute separate body, query, header and cookie inputs using the existing serializers.
-     * @param OperationSpec|Operation $operation
-     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray|\stdClass|null>|DTO $path
+     * @param array<string, scalar|\BackedEnum|list<scalar>|Model|Map|TypedArray<mixed>|\stdClass|null>|PathParams $path
      */
     protected function executeInputs(
         array|Operation $operation,
-        array|DTO $path = [],
+        array|PathParams $path = [],
         mixed $body = Omitted::Value,
         ?QueryParams $query = null,
         ?Headers $headers = null,
@@ -196,24 +188,8 @@ abstract class ApiClient
     }
 
     /**
-     * Same, when the body is the main argument. A body is always present here, even when it is JSON null;
-     * to leave an optional body out, call executeArguments() instead.
-     *
-     * @param OperationSpec|Operation $operation
-     * @param array<string, scalar|\BackedEnum|list<scalar>|DTO|Map|TypedArray|\stdClass|null>|DTO $path
-     */
-    protected function executeBody(array|Operation $operation, mixed $body, array|DTO $path = [], ?DTO $parameters = null): mixed
-    {
-        $spec = $operation instanceof Operation ? $operation : Operation::fromArray($operation);
-        if ($spec->requestBody === null) {
-            throw new \InvalidArgumentException('Native body execution requires its declared contract.');
-        }
-        return $this->run($spec, InputBuilder::build($spec, $path, $parameters, $body, true));
-    }
-
-    /**
      * The operation a generated method describes, built once per resource class and route and reused by every call.
-     * Generated code passes its metadata constant through here: `$this->executeArguments(self::operation(self::GET_BY_ID))`.
+     * Generated code passes its metadata constant through here: `$this->executeInputs(self::operation(self::GET_BY_ID), $identifier)`.
      *
      * @param OperationSpec $spec
      */
@@ -234,7 +210,7 @@ abstract class ApiClient
 
     private function run(Operation $spec, RequestInput $input): mixed
     {
-        $outcome = $this->sendWithAuthRetry($spec, RequestBuilder::build($spec, $input));
+        $outcome = $this->sendWithAuthRetry($spec, RequestBuilder::build($spec, $input), $input->path);
         return $outcome instanceof HttpResponse ? ResponseDecoder::decode($spec, $outcome) : $outcome;
     }
 
@@ -242,16 +218,18 @@ abstract class ApiClient
      * Sends the request and classifies the answer. A token provider may hold a revoked token: after a 401
      * its token is renewed and the request replayed once, when the body can be sent again.
      *
+     * @param array<string,mixed> $pathParameters Path values under their wire names.
      * @return \Generator<int, mixed>|ResponseInterface|HttpResponse A lazy stream of items, a raw PSR-7 response
      *         the operation hands over as it is, or the buffered response that ResponseDecoder turns into a value.
      */
-    private function sendWithAuthRetry(Operation $spec, PreparedRequest $request): \Generator|ResponseInterface|HttpResponse
+    private function sendWithAuthRetry(Operation $spec, PreparedRequest $request, array $pathParameters): \Generator|ResponseInterface|HttpResponse
     {
         $replayable = !($request->body instanceof StreamInterface) || $request->body->isSeekable();
         $baseUrl = null;
         for ($attempt = 0;; $attempt++) {
             // An operation with no security requirement sends no credentials: what SecurityApplier answers for it, without loading it.
-            $security = $spec->security === [] ? new AppliedSecurity() : SecurityApplier::apply($this->securityCredentials, $spec->security, static::SECURITY_SCHEMES);
+            $security = $spec->security === [] ? new AppliedSecurity()
+                : SecurityApplier::apply($this->securityCredentials, $spec->security, static::SECURITY_SCHEMES, $pathParameters);
             $url = $this->requestUrl($spec, $request, $security->query, $baseUrl);
             $response = $this->exchange($spec, $url, $request, $security);
             if ($attempt === 0 && $security->providers !== [] && $replayable && $response->getStatusCode() === 401 && !$spec->succeeded(401)) {

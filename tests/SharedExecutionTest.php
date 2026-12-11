@@ -19,8 +19,6 @@ class SharedBody extends DTO
 
 class SharedParameters extends DTO
 {
-    public const bool OPERATION_BODY = true;
-    public const array OPERATION_FIELDS = ['path' => [], 'query' => ['body' => 'queryBody'], 'header' => ['X-Trace' => 'trace']];
     public string $queryBody;
     public string $trace;
     public SharedBody $body;
@@ -30,8 +28,10 @@ class SharedProbe extends ApiClient
 {
     public function submit(SharedParameters $params): void
     {
-        $this->executeArguments(['method' => 'POST', 'path' => '/items/{id}', 'success' => [204],
-            'requestMediaType' => 'application/x-www-form-urlencoded'], path: ['id' => 7], parameters: $params);
+        [$body, $present] = \SDKGenerator\Runtime\Tests\Support\Values::body($params);
+        $this->executeOperation(['method' => 'POST', 'path' => '/items/{id}', 'success' => [204],
+            'requestMediaType' => 'application/x-www-form-urlencoded'], new \SDKGenerator\Runtime\RequestInput(path: ['id' => 7],
+            query: \SDKGenerator\Runtime\Tests\Support\Values::pick($params, ['body' => 'queryBody']), headers: \SDKGenerator\Runtime\Tests\Support\Values::pick($params, ['X-Trace' => 'trace']), body: $body, bodyPresent: $present));
     }
 }
 

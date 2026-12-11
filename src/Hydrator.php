@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime;
 
+use TypedArray\TypedArray;
+
 /**
  * Converts decoded JSON values into the PHP types a model declares.
  * One entry point serves properties, collection items, map values and union branches.
@@ -75,6 +77,9 @@ final class Hydrator
                 }
                 $names[] = $branch->getName();
             }
+            if (in_array(Clear::class, $names, true)) {
+                return self::clearable($value, array_values(array_diff($names, [Clear::class])), $type->allowsNull(), $where);
+            }
             if (array_diff($names, ['string', 'int', 'float', 'bool', 'null', 'array', \stdClass::class]) === []) {
                 return self::nativeUnion($value, $names, $type->allowsNull(), $where);
             }
@@ -90,6 +95,24 @@ final class Hydrator
             return self::hydrate($value, is_string($value) ? 'string' : $upload, $type->allowsNull(), $where);
         }
         return self::convert($value, $type->getName(), $type->allowsNull(), $where);
+    }
+
+    /**
+     * A value for a field that may also be cleared (`string|Clear`): the empty string is `Clear::Value`, anything else a value of
+     * the other types.
+     *
+     * @param list<string> $names The other types of the property.
+     */
+    private static function clearable(mixed $value, array $names, bool $nullable, string $where): mixed
+    {
+        if ($value === '' || $value === Clear::Value) {
+            return Clear::Value;
+        }
+        $types = array_values(array_diff($names, ['null']));
+        if (count($types) === 1) {
+            return self::convert($value, $types[0], $nullable, $where);
+        }
+        return self::nativeUnion($value, $names, $nullable, $where);
     }
 
     /** A value for one named (non-union) type: a scalar, or an instance of a model, map, collection, enum or composition. */
@@ -139,11 +162,11 @@ final class Hydrator
             return self::enum($value, $kind, $where);
         }
         if ($classKind === 'collection') {
-            /** @var class-string<TypedArray> $kind */
+            /** @var class-string<TypedArray<mixed>> $kind */
             return self::collection($value, $kind, $where);
         }
         if ($classKind === 'model') {
-            /** @var class-string<Model> $kind */
+            /** @var class-string<DTO> $kind */
             return self::model($value, $kind, $where);
         }
         throw new \UnexpectedValueException("Unsupported nested PHP type $kind at $where.");
@@ -157,7 +180,7 @@ final class Hydrator
             is_subclass_of($kind, Map::class) => 'map',
             is_subclass_of($kind, \BackedEnum::class) => 'enum',
             is_subclass_of($kind, TypedArray::class) => 'collection',
-            is_subclass_of($kind, Model::class) => 'model',
+            is_a($kind, DTO::class, true) => 'model',
             default => 'other',
         };
     }
@@ -177,8 +200,8 @@ final class Hydrator
         return $kind::from($value);
     }
 
-    /** @param class-string<Model> $kind */
-    private static function model(mixed $value, string $kind, string $where): Model
+    /** @param class-string<DTO> $kind */
+    private static function model(mixed $value, string $kind, string $where): DTO
     {
         if ($value instanceof $kind) {
             return $value;
@@ -204,7 +227,7 @@ final class Hydrator
      * A model from each JSON object of a list. A generated model calls it once it has seen that every item is an object;
      * a list with anything else is hydrated by the general path, which refuses it.
      *
-     * @template T of Model
+     * @template T of DTO
      * @param array<mixed> $items
      * @param class-string<T> $class
      * @return list<T>
@@ -219,6 +242,30 @@ final class Hydrator
             $models[] = new $class($item);
         }
         return $models;
+    }
+
+    /**
+     * A list of plain scalars from a JSON member, as the collection $class, or null when $value is not a list of $type (the
+     * general path then converts it or refuses it). A generated model calls it for each of its lists of scalars. A list read
+     * from an answer is built with `trusted()`, since every item was just checked; anything else is built with the
+     * constructor, which also checks the collection's item rules.
+     *
+     * @template T of TypedArray<mixed>
+     * @param class-string<T> $class
+     * @param 'string'|'int'|'float'|'bool' $type
+     * @return T|null
+     */
+    public static function scalars(mixed $value, string $class, string $type): ?TypedArray
+    {
+        if (!is_array($value) || !array_is_list($value)) {
+            return null;
+        }
+        foreach ($value as $item) {
+            if (get_debug_type($item) !== $type) {
+                return null;
+            }
+        }
+        return Model::isReadingResponse() ? $class::trusted($value) : new $class($value);
     }
 
     /** @param list<string> $types */
@@ -265,7 +312,10 @@ final class Hydrator
         return $value;
     }
 
-    /** @param class-string<TypedArray> $kind */
+    /**
+     * @param class-string<TypedArray<mixed>> $kind
+     * @return TypedArray<mixed>
+     */
     private static function collection(mixed $value, string $kind, string $where): TypedArray
     {
         if ($value instanceof $kind) {
@@ -278,11 +328,13 @@ final class Hydrator
         if (!is_array($value) || !array_is_list($value)) {
             throw new \UnexpectedValueException("Expected a JSON array at $where.");
         }
-        $expectedType = self::$expectedTypes[$kind] ??= (new $kind())->getExpectedType();
+        $expectedType = self::$expectedTypes[$kind] ??= $kind::trusted()->getExpectedType();
         $items = [];
         foreach ($value as $index => $item) {
             $items[] = self::hydrate($item, $expectedType, false, $where . "[$index]");
         }
-        return new $kind($items);
+        // Each item was just built with its exact type. An answer is trusted, so its items are not checked again;
+        // anything else is checked by the collection, type and rules alike.
+        return Model::isReadingResponse() ? $kind::trusted($items) : new $kind($items);
     }
 }

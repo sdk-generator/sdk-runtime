@@ -90,6 +90,33 @@ final class DtoTest extends TestCase
         $this->expectException(\UnexpectedValueException::class);
         StringOrAddress::fromValue(12);
     }
+    public function testAdditionalWireNamesCanMatchAliasedPhpPropertyNames(): void
+    {
+        $model = new class((object) ['display-name' => 'Alice', 'displayName' => 7]) extends \SDKGenerator\Runtime\DTO {
+            protected const array REQUIRED_FIELDS = ['displayName'];
+            protected const array VALIDATION = ['displayName' => ['minLength' => 4]];
+            protected const array READ_ONLY_FIELDS = ['displayName'];
+            protected const string ADDITIONAL_PROPERTIES_TYPE = 'int';
+            protected const bool ADDITIONAL_PROPERTIES_NULLABLE = false;
+
+            #[\SDKGenerator\Runtime\Wire('display-name')]
+            public string $displayName;
+        };
+
+        self::assertSame('Alice', $model->displayName);
+        self::assertSame(7, $model->getAdditionalProperty('displayName'));
+        $model->validateForResponse();
+        self::assertSame(['display-name' => 'Alice', 'displayName' => 7], (array) $model->jsonSerializeForResponse());
+        $model->setAdditionalProperty('displayName', 8);
+        self::assertSame(['displayName' => 8], (array) $model->jsonSerializeForRequest());
+        self::assertSame(['displayName' => 8], (array) $model->multipartSerializeForRequest());
+
+        unset($model->displayName);
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('::displayName is absent');
+        $model->validateForResponse();
+    }
+
     public function testOneDtoClassWorksInRequestsAndResponsesWithDirectionalRequirements(): void
     {
         $body = new \SDKGenerator\Runtime\Tests\Fixtures\DirectionalUser((object) [
