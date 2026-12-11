@@ -2,13 +2,13 @@
 
 ## Requirements and install
 
-PHP 8.4 or newer. A generated SDK already requires this package; install the SDK and Composer brings the runtime with it.
+PHP 8.4 or newer. An SDK produced by sdk-generator declares sdk-runtime and typed-array in its Composer manifest. Install the SDK and Composer resolves both libraries.
 
 ```bash
 composer require acme/accounts-sdk
 ```
 
-The runtime and the generator are on Packagist, so a generated SDK needs no extra repository entry. If you publish the SDK yourself and it is not on Packagist, declare its repository in the project that installs it (Composer ignores repositories declared by dependencies):
+sdk-generator runs during generation. The application installs the SDK and its declared dependencies. If you distribute your SDK through GitHub, add its repository to the consuming project so Composer can locate it.
 
 ```json
 {
@@ -54,6 +54,25 @@ $user = $users->getById(7);
 ```
 
 Prefer this in services, tests and long-running workers: each client has its own transport, credentials and server choice, so two clients never interfere.
+
+### Example with a generated PokeAPI SDK
+
+After installing a PokeAPI SDK produced by sdk-generator, use its client and query classes.
+
+```php
+use PokeApiSDK\Client;
+use PokeApiSDK\Configuration;
+use PokeApiSDK\Params\Query\Api\V2\Pokemon\Get;
+use PokeApiSDK\Resources\Api\V2\Pokemon;
+
+$client = Client::connect(new Configuration());
+$pokemon = $client->resource(Pokemon::class);
+
+$page = $pokemon->get(new Get(limit: 20));
+foreach ($page->results as $result) {
+    echo $result->name, PHP_EOL;
+}
+```
 
 ## Changing the connection
 

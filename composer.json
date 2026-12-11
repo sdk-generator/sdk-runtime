@@ -1,6 +1,6 @@
 {
     "name": "sdk-generator/sdk-runtime",
-    "description": "Lightweight shared PHP runtime for contract-driven SDKs.",
+    "description": "Reusable PHP runtime library for hand-written and generated API clients.",
     "type": "library",
     "license": "MIT",
     "require": {
