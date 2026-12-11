@@ -260,14 +260,10 @@ final class Hydrator
         if (!is_array($value) || !array_is_list($value)) {
             return null;
         }
-        $accepted = match ($type) {
-            'string' => array_all($value, static fn (mixed $item): bool => is_string($item)),
-            'int' => array_all($value, static fn (mixed $item): bool => is_int($item)),
-            'float' => array_all($value, static fn (mixed $item): bool => is_float($item)),
-            'bool' => array_all($value, static fn (mixed $item): bool => is_bool($item)),
-        };
-        if (!$accepted) {
-            return null;
+        foreach ($value as $item) {
+            if (get_debug_type($item) !== $type) {
+                return null;
+            }
         }
         return Model::isReadingResponse() ? $class::trusted($value) : new $class($value);
     }
