@@ -1,9 +1,12 @@
 # Writing an API client by hand
 
-You do not need an OpenAPI file to use this runtime. A generated SDK is a client class, some operation arrays and some
-models; you can write the same three things yourself for an API that has no specification (a payment gateway, an internal
-service) and get the transport, retries, authentication, typed models and errors for free.
-[redsys-sdk](https://github.com/sdk-generator/redsys-sdk) is a real one, written this way.
+Install sdk-runtime directly to write a PHP client for an HTTP API, including payment gateways or internal services
+without a published specification. Write the client class, operation metadata and models. The runtime supplies the transport,
+retries, authentication, validation and error handling. [Hand-written Redsys SDK](https://github.com/sdk-generator/redsys-sdk)
+
+```sh
+composer require sdk-generator/sdk-runtime
+```
 
 ## 1. Declare servers and operations
 
@@ -94,7 +97,6 @@ Do it before the call and after it, in your own class, not in the runtime: build
 `executeInputs()`, then verify and read the answer. Redsys signs the parameters with a key derived for each operation, and answers
 with a signed envelope; `Gateway` in redsys-sdk does exactly that around two operations.
 
-## What a generated SDK adds
+## Generating a client from a specification
 
-The generator writes these three things for you from a specification, and the models for every schema in it. If you have a
-specification, use [sdk-generator](https://github.com/sdk-generator/sdk-generator); if you do not, this page is the whole recipe.
+Use the separate sdk-generator tool to produce an installable SDK from an API specification. [sdk-generator](https://github.com/sdk-generator/sdk-generator)

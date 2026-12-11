@@ -1,12 +1,13 @@
 # sdk-runtime documentation
 
-The runtime is the shared engine behind every SDK made by [sdk-generator](https://github.com/sdk-generator/sdk-generator). A generated SDK only contains what is specific to its API (models, operations, names). Everything else lives here: sending requests, authentication, validation, errors, retries, streaming.
+sdk-runtime is a PHP library for executing API calls. It provides transport, authentication, validation, errors, retries and streaming for both hand-written clients and generated SDKs.
 
 Pick your starting point.
 
 | You are… | Read |
 | --- | --- |
 | Using a generated SDK | [Getting started](getting-started.md), then [Using an SDK](using-an-sdk.md) |
+| Writing an API client by hand | [Writing an API client by hand](writing-an-sdk-by-hand.md) |
 | Passing parameters, uploading files, cookies | [Sending data](sending-data.md) |
 | Authenticating | [Authentication](authentication.md) |
 | Tuning HTTP behavior (timeouts, retries, proxies, servers) | [Transport and servers](transport.md) |
@@ -29,9 +30,10 @@ Resources\Users ── extends Client   (one per route group)
 DTOs\User ── extends ────────────►  DTO              JSON models
 A form body extends  ───────────►  FormBody         typed form fields
 A path group extends  ──────────►  PathParams       typed path fields
-Collections\Tags ── extends ─────►  \TypedArray\TypedArray  typed lists (typed-array library)
 Configuration ── extends ────────►  Configuration    connection options
 ```
+
+Typed collections extend classes from the separate typed-array library. [typed-array](https://github.com/sdk-generator/typed-array)
 
 - An explicit **client** owns its transport, credentials and server choice. Generated static facades use a shared connection configured by the SDK.
 - A **resource** is a client scoped to one group of routes. `$client->resource(Users::class)` shares the client's transport and credentials.
@@ -42,3 +44,7 @@ Configuration ── extends ────────►  Configuration    conne
 - Examples use `Acme\Accounts` for a sample generated SDK. PokeAPI and Wikimedia examples use their generated class names.
 - “Throws X” always means the exception class listed in [Errors](using-an-sdk.md#errors).
 - Retry and redirect policies are opt-in. See [Migrating](MIGRATING.md) for major-version changes.
+
+## Do you have a written specification?
+
+Give sdk-generator your API specification to produce an installable Composer package with API-specific models and operations. The generated SDK uses sdk-runtime for API calls and typed-array for typed lists. [sdk-generator](https://github.com/sdk-generator/sdk-generator)

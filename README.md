@@ -3,59 +3,45 @@
 [![PHP package CI](https://github.com/sdk-generator/sdk-runtime/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sdk-generator/sdk-runtime/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**The engine for typed PHP API clients, from an OpenAPI file or by hand.** Transport, authentication (API key, basic, bearer, OAuth2 with automatic renewal, OpenID Connect with ID-token validation, mutual TLS), typed models validated where you assign, errors, retries, redirects, streaming and timeouts live here, written and tested once; an SDK holds only what is specific to its API. It is the base of every SDK made by [sdk-generator](https://github.com/sdk-generator/sdk-generator), which reads OpenAPI 3.x, Swagger 2.0, RAML, Postman collections and browser HAR captures, and you can [write your own client on it](docs/writing-an-sdk-by-hand.md) for an API that has no specification. PHP 8.4+.
+**Build your next PHP API client with the common work already done.** sdk-runtime is a standalone library for PHP 8.4+. Hand-written and generated clients use the same tested code for HTTP requests, authentication, and response handling. Each client defines its own operations and data types.
 
-Everything the generator and this runtime do, on one page: **[Everything it can do](https://github.com/sdk-generator/sdk-generator/blob/main/docs/CAPABILITIES.md)**.
-
-An explicit client holds its own transport and credentials.
+Install sdk-runtime directly to [write a client by hand](docs/writing-an-sdk-by-hand.md). For contract-based development, the separate sdk-generator tool produces a Composer package with direct dependencies on sdk-runtime and typed-array. Run the generator to create or regenerate the package. Install the generated SDK in your application and Composer resolves its dependencies. [sdk-generator](https://github.com/sdk-generator/sdk-generator) · [typed-array](https://github.com/sdk-generator/typed-array)
 
 > This guide covers the 3.x runtime and SDKs generated for it. For the published 2.1.0 API, see the [2.1.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v2.1.0/docs).
 
-## Why use it
+## One runtime to call them all
 
-The December 11 replay compared the updated candidate with OpenAPI Generator 7.26 on PHP 8.4. The candidate generated all 195 operations in the four contracts. Warm call times are medians from 32 paired blocks with identical mocked responses. [Integrated replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+Configure clients for different APIs the same way and give each connection its own server, credentials, timeouts, and retry policy. The example below runs Redsys in its test environment alongside a Mollie client with its own timeout.
 
-| | Updated candidate | OpenAPI Generator 7.26 |
-| --- | ---: | ---: |
-| PokeAPI, one Pokémon (350 KB of JSON), time per call | **2.479 ms** | 6.452 ms |
-| PokeAPI, peak PHP memory in that scenario | **9,772 KiB** | 14,403 KiB |
-| Wikimedia, top pages, time per call | **862.75 µs** | 1,563.0 µs |
-| met.no, compact forecast, time per call | **614.85 µs** | 1,630.2 µs |
-| Casafari, types / location, time per call | **105.7** / 48.75 µs | 133.75 / **44.4 µs** |
-| Casafari, everything installed | **3.75 MB** | 6.28 MB |
+```php
+use SDKGenerator\Runtime\Configuration;
 
-OAuth2 tokens are fetched and renewed for you. Models use native typed properties, and retries, redirects, timeouts and proxies are configured in one `Configuration` object.
+$redsysConfig = new Configuration();
+$redsysConfig->baseUrl = \Redsys\Client::serverUrl('test');
+$redsysConfig->timeout = 5;
+$redsys = \Redsys\Client::connect($redsysConfig);
 
-For met.no, the candidate installed 2.85 MB and OpenAPI Generator installed 1.88 MB. Multiple SDKs in one project share the runtime. Compared with the published project SDKs, the candidate's warm Pokémon lookup took 24.7% less time and Casafari's types call was within the observed timing variation. [Benchmarks and trade-offs](docs/why.md) · [Integrated replay and raw data](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+$mollieConfig = new Configuration();
+$mollieConfig->baseUrl = 'https://api.mollie.com/v2';
+$mollieConfig->timeout = 15;
+$mollie = \MollieSDK\Client::connect($mollieConfig);
+```
 
-A separate December 11 replay measured PokeAPI list client setup plus first call on the final performance candidate. In 324 paired blocks per mode with captured responses, it took **3.799 ms** versus **3.845 ms** on the published stack without OPcache, and **1.551 ms** versus **1.587 ms** with warmed OPcache file cache. [PokeAPI cold startup replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-pokeapi-list-cold/REPORT.md#final-repeat)
-
-On the small `accounts` and `orders` contracts in the earlier commercial run, client construction plus the first call took **1.30× and 1.37×** as long as OpenAPI Generator's, respectively, in both OPcache modes. [Small API startup](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md#small-api-startup)
-
-In the final Stripe replay, the warm call returning 50 customers took **8.8–9.0% less time** across both OPcache modes than with the published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1. In a separate comparison against OpenAPI Generator 7.26 on the same Stripe contract, the candidate took **4.180 ms** to construct the client and retrieve one customer without OPcache, versus **89.626 ms**. Installed packages occupied **13.82 MB** and **68.83 MB**, respectively. [Stripe follow-up](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md)
+When the SDKs require a compatible version, Composer installs the runtime once. It reuses prepared operation metadata on repeated calls. JSON responses can be hydrated into typed PHP objects ready to use.
 
 ## In thirty seconds
 
-```php
-use PokeApiSDK\Client;
-use PokeApiSDK\Configuration;
-use PokeApiSDK\Params\Query\Api\V2\Pokemon\Get;
-use PokeApiSDK\Resources\Api\V2\Pokemon;
-
-$client = Client::connect(new Configuration());
-$pokemon = $client->resource(Pokemon::class);
-
-$page = $pokemon->get(new Get(limit: 20));
-foreach ($page->results as $result) {
-    echo $result->name, PHP_EOL;
-}
+```sh
+composer require sdk-generator/sdk-runtime
 ```
+
+Write an API client by declaring its operations and models. Follow the generated SDK guide when you already have a package for the API. [Write a client by hand](docs/writing-an-sdk-by-hand.md) · [Use a generated SDK](docs/getting-started.md)
 
 ## Documentation
 
 | I want to… | Read |
 | --- | --- |
-| See what it costs and what it saves, measured | [Why this runtime](docs/why.md) |
+| Understand what clients share and what that saves | [Why this runtime](docs/why.md) |
 | Make my first call | [Getting started](docs/getting-started.md) |
 | Work with models, parameters and errors | [Using an SDK](docs/using-an-sdk.md) |
 | Pass parameters, upload files, send cookies | [Sending data](docs/sending-data.md) |
