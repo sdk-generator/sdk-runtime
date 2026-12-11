@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime\Security;
 
+use SDKGenerator\Runtime\ParameterValues;
+
 /** @internal Implementation detail: not covered by the backward-compatibility promise (see docs/PUBLIC_API.md). */
 final class SecurityApplier
 {
@@ -12,8 +14,9 @@ final class SecurityApplier
      *
      * @param list<array<string, list<string>>> $requirements Alternatives are OR; schemes within one entry are AND.
      * @param array<string, array{type:string,scheme:?string,location:?string,parameterName:?string}> $schemes
+     * @param array<string,mixed> $pathParameters Path values under their wire names.
      */
-    public static function apply(SecurityCredentials $credentials, array $requirements, array $schemes): AppliedSecurity
+    public static function apply(SecurityCredentials $credentials, array $requirements, array $schemes, array $pathParameters = []): AppliedSecurity
     {
         $insufficient = null;
         foreach ($requirements as $requirement) {
@@ -23,7 +26,7 @@ final class SecurityApplier
             $selected = self::satisfy($credentials, $requirement, $schemes);
             if ($selected !== null) {
                 try {
-                    return self::build($selected);
+                    return self::build($selected, $pathParameters);
                 } catch (InsufficientScopeException $lacking) {
                     $insufficient ??= $lacking; // Another alternative may need less: try it before giving up.
                 }
@@ -61,8 +64,9 @@ final class SecurityApplier
 
     /**
      * @param list<array{string, array{type:string,scheme:?string,location:?string,parameterName:?string}, string|BasicAuthCredentials|TokenProviderInterface|ClientCertificate, list<string>}> $selected
+     * @param array<string,mixed> $pathParameters
      */
-    private static function build(array $selected): AppliedSecurity
+    private static function build(array $selected, array $pathParameters): AppliedSecurity
     {
         $headers = [];
         $query = [];
@@ -82,7 +86,7 @@ final class SecurityApplier
                     $providers[] = $credential;
                     $provider = $credential;
                     $credential = $provider->accessToken();
-                    self::assertScopes($name, $scopes, $provider);
+                    self::assertScopes($name, $scopes, $provider, $pathParameters);
                 }
                 if (!is_string($credential) || $credential === '') {
                     throw new \InvalidArgumentException("Bearer credential $name must be a nonempty string or a token provider.");
@@ -107,8 +111,9 @@ final class SecurityApplier
      * say which scopes its token has is trusted: nothing can be checked, and the API has the last word.
      *
      * @param list<string> $required
+     * @param array<string,mixed> $pathParameters
      */
-    private static function assertScopes(string $name, array $required, TokenProviderInterface $provider): void
+    private static function assertScopes(string $name, array $required, TokenProviderInterface $provider, array $pathParameters): void
     {
         if ($required === [] || !$provider instanceof ScopeAwareTokenProvider) {
             return;
@@ -116,6 +121,15 @@ final class SecurityApplier
         $granted = $provider->grantedScopes();
         if ($granted === null) {
             return;
+        }
+        foreach ($required as $i => $scope) {
+            if (str_contains($scope, '{')) {
+                // Scope values use the path's wire names before URL encoding.
+                $required[$i] = preg_replace_callback('/\{([^{}]+)\}/', static function (array $matches) use ($pathParameters): string {
+                    $value = $pathParameters[$matches[1]] ?? null;
+                    return is_scalar($value) ? ParameterValues::scalar($value) : $matches[0];
+                }, $scope) ?? $scope;
+            }
         }
         $missing = array_values(array_diff($required, $granted));
         if ($missing !== []) {

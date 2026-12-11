@@ -2,6 +2,8 @@
 
 ## [3.0.0] — 2026-12-11
 
+- Resolve path placeholders in required OAuth scopes before comparing them with a token's granted scopes. See [OAuth scope checks](docs/authentication.md#scopes).
+
 - Explicit DTO validation checks nested typed collections, including collections read from responses. Native request bodies enforce operation-level rules before dispatch. JSON aliases and additional properties preserve both values when an additional wire name matches a declared PHP property name.
 
 - Generated parameter classes without `#[Wire]` attributes can skip wire-name lookup in `toArray()`. See [the generator contract](docs/PUBLIC_API.md#tier-2-generator-contract).

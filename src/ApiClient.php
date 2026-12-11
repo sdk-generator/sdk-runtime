@@ -210,7 +210,7 @@ abstract class ApiClient
 
     private function run(Operation $spec, RequestInput $input): mixed
     {
-        $outcome = $this->sendWithAuthRetry($spec, RequestBuilder::build($spec, $input));
+        $outcome = $this->sendWithAuthRetry($spec, RequestBuilder::build($spec, $input), $input->path);
         return $outcome instanceof HttpResponse ? ResponseDecoder::decode($spec, $outcome) : $outcome;
     }
 
@@ -218,16 +218,18 @@ abstract class ApiClient
      * Sends the request and classifies the answer. A token provider may hold a revoked token: after a 401
      * its token is renewed and the request replayed once, when the body can be sent again.
      *
+     * @param array<string,mixed> $pathParameters Path values under their wire names.
      * @return \Generator<int, mixed>|ResponseInterface|HttpResponse A lazy stream of items, a raw PSR-7 response
      *         the operation hands over as it is, or the buffered response that ResponseDecoder turns into a value.
      */
-    private function sendWithAuthRetry(Operation $spec, PreparedRequest $request): \Generator|ResponseInterface|HttpResponse
+    private function sendWithAuthRetry(Operation $spec, PreparedRequest $request, array $pathParameters): \Generator|ResponseInterface|HttpResponse
     {
         $replayable = !($request->body instanceof StreamInterface) || $request->body->isSeekable();
         $baseUrl = null;
         for ($attempt = 0;; $attempt++) {
             // An operation with no security requirement sends no credentials: what SecurityApplier answers for it, without loading it.
-            $security = $spec->security === [] ? new AppliedSecurity() : SecurityApplier::apply($this->securityCredentials, $spec->security, static::SECURITY_SCHEMES);
+            $security = $spec->security === [] ? new AppliedSecurity()
+                : SecurityApplier::apply($this->securityCredentials, $spec->security, static::SECURITY_SCHEMES, $pathParameters);
             $url = $this->requestUrl($spec, $request, $security->query, $baseUrl);
             $response = $this->exchange($spec, $url, $request, $security);
             if ($attempt === 0 && $security->providers !== [] && $replayable && $response->getStatusCode() === 401 && !$spec->succeeded(401)) {

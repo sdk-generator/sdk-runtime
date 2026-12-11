@@ -120,7 +120,7 @@ protected const array SECURITY_SCHEMES = [
 ];
 ```
 
-`apiKey` supports `header`, `query` and `cookie`. The runtime sends `oauth2` and `openIdConnect` schemes as bearer tokens (sdk-generator 1.3.0 and later emit them; an `openIdConnect` scheme also carries its `openIdConnectUrl`, and `mutualTLS` is emitted from 1.9.0) (see [Authentication](authentication.md)). A security requirement lists the scopes the operation needs, which the runtime checks against the token's before sending.
+`apiKey` supports `header`, `query` and `cookie`. The runtime sends `oauth2` and `openIdConnect` schemes as bearer tokens (sdk-generator 1.3.0 and later emit them; an `openIdConnect` scheme also carries its `openIdConnectUrl`, and `mutualTLS` is emitted from 1.9.0) (see [Authentication](authentication.md)). A requirement lists the scopes needed together. Use separate security requirements for alternatives. The runtime expands placeholders such as `view_categories:{projectKey}` using the current path values before comparing them to the token's granted scopes.
 
 ## Models
 
