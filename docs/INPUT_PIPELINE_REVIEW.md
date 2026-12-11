@@ -38,7 +38,7 @@ Ownership correction during review: the hydration loop stays in DTO. Model expos
 Behavioral verification before benchmarks: 751 runtime tests / 2,735 assertions, PHPStan max, the runtime's real HTTP/32 MiB streaming checks, and 831 paired generator tests / 4,913 assertions. Tests invoke the actual send path with serializer overrides, check numeric wire names, content-encoded headers/query/cookies, security precedence and request-direction schema DTO reuse. Full final CI and remeasurement follow on the PRs.
 
 
-Completed measurement: [all reports and raw evidence](https://github.com/sdk-generator/sdk-generator/blob/4ebf851ac5ac9efe8520183b4ec167cc45647168/benchmark/inputs/results/2026-12-08-owned-serialization/REPORT.md). The large isolated regression is removed; the report retains the Stripe cold-start observation and the existing empty-DTO/global-rule limits. Public Model constructors have not been redesigned.
+Completed measurement: [all reports and raw evidence](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/inputs/results/2026-12-08-owned-serialization/REPORT.md). The large isolated regression is removed; the report retains the Stripe cold-start observation and the existing empty-DTO/global-rule limits. Public Model constructors have not been redesigned.
 
 ## Legacy inputs removed
 

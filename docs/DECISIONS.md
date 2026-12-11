@@ -120,7 +120,7 @@ What follows from it: building from JSON assigns through the hooks, then checks 
 - **Scopes are checked only when known.** The token keeps the scopes the server granted (or the ones requested when it says none). A string token or a provider that cannot tell is trusted, and the API has the last word; the SDK never guesses, and never asks for more scopes by itself.
 
 ### D22. Speed: structure, not tricks
-The profile showed Guzzle at about half of a call and our code at a third. Micro-optimizations that did not show up in the CI measurement were dropped. What paid off: generated models convert the common JSON members inline (about 10%), and a call with nothing around the send is one dispatch (about 6%). The measurement is the `Audit speed` workflow, in the same runner against OpenAPI Generator; a change that does not move it is not kept.
+The profile showed Guzzle at about half of a call and our code at a third. Micro-optimizations that did not show up in the CI measurement were dropped. What paid off: generated models convert the common JSON members inline (about 10%), and a call with nothing around the send is one dispatch (about 6%). The measurement is the [Audit speed workflow](https://github.com/sdk-generator/sdk-benchmark/actions/workflows/audit-speed.yml) in sdk-benchmark, in the same runner against OpenAPI Generator; a change that does not move it is not kept.
 
 ### D23. Releases
 A version is published when the work is finished and proven: the runtime's CI, and the generator's CI (tests, PHPStan on generated SDKs, smoke scripts) against the runtime branch before the runtime is published. A patch that does not touch what generated code uses may skip the second step; 1.10.1 (the issuer match of the discovery) did.

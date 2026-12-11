@@ -9,7 +9,6 @@
 /pendientes.md export-ignore
 /phpstan.neon export-ignore
 /phpunit.xml export-ignore
-/audit export-ignore
 /ci export-ignore
 /tests/*Test.php export-ignore
 /tests/*-smoke.php export-ignore

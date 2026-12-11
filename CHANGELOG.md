@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Runtime benchmarking scripts, fixtures and manual workflows now live in [sdk-benchmark](https://github.com/sdk-generator/sdk-benchmark/tree/main/runtime).
 - DTO resolves and hydrates each incoming field once. Model shares field types and validation. FormBody assigns typed values supplied by the caller and serializes them as form fields. See [field names](docs/using-an-sdk.md#field-names).
 - **Breaking:** `PROPERTY_MAP` and `WIRE_PROPERTY_MAP` are gone. A property is named like its wire field, reserved words included; a name that cannot be a PHP identifier carries `#[Wire('X-Mode')]` (new `SDKGenerator\Runtime\Wire`, read once per class by reflection). See [migrating](docs/MIGRATING.md) and [field names](docs/using-an-sdk.md#field-names).
 - **Breaking:** `Model` holds typed fields and rules only (`REQUIRED_FIELDS`, `VALIDATION`, assignment hooks, `validate()`). Everything JSON brings moved to `DTO`: readOnly and writeOnly fields, additional properties, discriminators, `MODEL_VALIDATION`, `validateForRequest()`/`validateForResponse()` and the JSON serializers. `FormBody` serializes its own fields (`serializeForRequest()`); `FormSerializer` and `MultipartSerializer` take a `DTO` or a `FormBody`.
@@ -29,7 +30,7 @@
 
 - **Breaking: new namespace `SDKGenerator\Runtime`** (it was `Dmorenof\SdkRuntime`). Every class keeps its name and its place under the namespace (`Dmorenof\SdkRuntime\Transport\RetryPolicy` is now `SDKGenerator\Runtime\Transport\RetryPolicy`); nothing else changes: same behavior, same signatures, same package name (`sdk-generator/sdk-runtime`). There is no alias for the old namespace. To migrate, replace `Dmorenof\SdkRuntime\` with `SDKGenerator\Runtime\` in your code and update the generated SDKs to their versions that require `^2.0.0` (or regenerate with sdk-generator 2.0.0); see [docs/MIGRATING.md](docs/MIGRATING.md). Released as a major version so that `^1.x` constraints never receive the rename on `composer update`.
 - Internal: `ResponseHeaders` tells an empty header list by its lines instead of by the joined string (same result), because PHPStan 2.4 reads the old check as always false.
-- **Benchmarks re-measured (2026-12-04) with 1.16.0 and generator 1.19.0**: README, `docs/why.md` and `docs/AUDIT.md` carry the new figures, and sizes are now always "everything installed" (real bytes of code and production dependencies). The audit workflows default to `main` instead of a deleted branch, and keep the OpenAPI Generator jar in the Actions cache with longer retries, because Maven Central answers 429 to shared runners at times. Every benchmark of the project is listed in the generator's `benchmark/README.md`.
+- **Benchmarks re-measured (2026-12-04) with 1.16.0 and generator 1.19.0**: README, `docs/why.md` and `docs/AUDIT.md` carry the new figures, and sizes are now always "everything installed" (real bytes of code and production dependencies). The audit workflows default to `main` instead of a deleted branch, and keep the OpenAPI Generator jar in the Actions cache with longer retries, because Maven Central answers 429 to shared runners at times. The archive is in [sdk-benchmark](https://github.com/sdk-generator/sdk-benchmark/tree/main).
 
 ## [1.16.0] — 2026-12-03
 
@@ -44,9 +45,9 @@
 
 ## [1.14.2] — 2026-12-02
 
-- **A first call in a fresh process loads less.** About 90 % of a first call without OPcache is compiling the PHP files it loads, so a plain call no longer loads what it does not use: a call without a body does not load `RequestBody` (nor `MediaType`), an operation without security does not load `SecurityApplier`, no credentials and no Cookie header do not load `CookieHeader`, a transport without retries or redirects builds no `RetryPolicy` or `RedirectPolicy`, and turning a failed answer into an `ApiException` moves to `Execution\ResponseFailure`, which a successful call never loads. Six files fewer in the process (74 → 67). Measured with `audit/bench-cold.php` (PHP 8.4, median of 41 fresh processes, against OpenAPI Generator 7.26): first call 5.1 → 4.5 ms without OPcache (1.41× → 1.25×) and 1.57 → 1.40 ms with OPcache's file cache (1.34× → 1.19×). No behavior change. `ColdPathTest` guards the list.
+- **A first call in a fresh process loads less.** About 90 % of a first call without OPcache is compiling the PHP files it loads, so a plain call no longer loads what it does not use: a call without a body does not load `RequestBody` (nor `MediaType`), an operation without security does not load `SecurityApplier`, no credentials and no Cookie header do not load `CookieHeader`, a transport without retries or redirects builds no `RetryPolicy` or `RedirectPolicy`, and turning a failed answer into an `ApiException` moves to `Execution\ResponseFailure`, which a successful call never loads. Six files fewer in the process (74 → 67). Measured with [`runtime/audit/bench-cold.php`](https://github.com/sdk-generator/sdk-benchmark/blob/main/runtime/audit/bench-cold.php) (PHP 8.4, median of 41 fresh processes, against OpenAPI Generator 7.26): first call 5.1 → 4.5 ms without OPcache (1.41× → 1.25×) and 1.57 → 1.40 ms with OPcache's file cache (1.34× → 1.19×). No behavior change. `ColdPathTest` guards the list.
 - Internal only (`@internal`, not covered by the compatibility promise): `ResponseDecoder::failure()` is now `ResponseFailure::of()`, and `ParameterValues::plain()` moved to `InputBuilder`.
-- The manual workflow `Audit speed` has a `cold` option that runs the first-call measurement on the runner.
+- The manual workflow [Audit speed](https://github.com/sdk-generator/sdk-benchmark/actions/workflows/audit-speed.yml) has a `cold` option that runs the first-call measurement on the runner.
 
 ## [1.14.1] — 2026-11-25
 
