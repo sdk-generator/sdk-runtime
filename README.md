@@ -11,26 +11,24 @@ A client holds its own transport and credentials, and nothing is shared between 
 
 ## Why use it
 
-December 11, 2026 measurements compared the corrected candidate with OpenAPI Generator 7.26 on PHP 8.4. The four measured contracts contain 195 operations. Warm call times are medians from 36 paired blocks with identical mocked responses.
+The December 11 replay compared the updated candidate with OpenAPI Generator 7.26 on PHP 8.4. The candidate generated all 195 operations in the four contracts. Warm call times are medians from 32 paired blocks with identical mocked responses. [Integrated replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
 
-| | Corrected candidate | OpenAPI Generator 7.26 |
+| | Updated candidate | OpenAPI Generator 7.26 |
 | --- | ---: | ---: |
-| PokeAPI, one Pokémon (350 KB of JSON), time per call | **3.692 ms** | 6.941 ms |
-| PokeAPI, peak PHP memory in that scenario | **9,782 KiB** | 14,396 KiB |
-| Wikimedia, top pages, time per call | **923.8 µs** | 1,647.8 µs |
-| met.no, compact forecast, time per call | **597.5 µs** | 1,613.0 µs |
-| Casafari, types / location, time per call | **121.0** / 53.8 µs | 142.0 / **49.2 µs** |
-| Casafari, everything installed | **3.76 MB** | 6.28 MB |
+| PokeAPI, one Pokémon (350 KB of JSON), time per call | **2.479 ms** | 6.452 ms |
+| PokeAPI, peak PHP memory in that scenario | **9,772 KiB** | 14,403 KiB |
+| Wikimedia, top pages, time per call | **862.75 µs** | 1,563.0 µs |
+| met.no, compact forecast, time per call | **614.85 µs** | 1,630.2 µs |
+| Casafari, types / location, time per call | **105.7** / 48.75 µs | 133.75 / **44.4 µs** |
+| Casafari, everything installed | **3.75 MB** | 6.28 MB |
 
-And less to write: OAuth2 tokens are fetched and renewed for you, models are plain typed properties (no getters and setters), and retries, redirects, timeouts and proxies are one `Configuration`.
+OAuth2 tokens are fetched and renewed for you. Models use native typed properties, and retries, redirects, timeouts and proxies are configured in one `Configuration` object.
 
-Installation size and call time depend on the workload. For met.no, the candidate installed 2.86 MB and OpenAPI Generator installed 1.88 MB. Multiple SDKs in one project share the runtime. Compared with the published project SDKs, the candidate took 5.9% longer for the warm Pokémon call and 10.6% longer for Casafari's types call. Wikimedia client setup and first article-history call took 7.0% longer. [Benchmarks and trade-offs](docs/why.md) · [Commercial report and raw data](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md)
+For met.no, the candidate installed 2.85 MB and OpenAPI Generator installed 1.88 MB. Multiple SDKs in one project share the runtime. Compared with the published project SDKs, the candidate's warm Pokémon lookup took 24.7% less time and Casafari's types call was within the observed timing variation. PokeAPI list setup plus first call took 3.88 versus 4.08 ms in the integrated run and 4.09 versus 4.11 ms in the separate native control. [Benchmarks and trade-offs](docs/why.md) · [Integrated replay and raw data](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
 
-On the small `accounts` and `orders` contracts, client construction plus the first call took **1.30× and 1.37×** as long as OpenAPI Generator's, respectively, in both OPcache modes. [Small API startup](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md#small-api-startup)
+On the small `accounts` and `orders` contracts in the earlier commercial run, client construction plus the first call took **1.30× and 1.37×** as long as OpenAPI Generator's, respectively, in both OPcache modes. [Small API startup](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md#small-api-startup)
 
-In the 2026-12-11 Stripe replay, the corrected candidate took **7.3–11.2% less time per warm call** for a list of 50 customers across three series than the SDK generated with the published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1. Both SDKs processed the same response over mocked HTTP. [Stripe profile and paired measurements](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md#stripe)
-
-A separate run on the 612-operation Stripe contract measured **4.24 ms** to construct the candidate client and retrieve one customer without OPcache, compared with **87.71 ms** for OpenAPI Generator 7.26. Installed packages occupied **13.83 MB** and **68.83 MB**, respectively. [Commercial benchmark](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md)
+In the final Stripe replay, the warm call returning 50 customers took **8.8–9.0% less time** across both OPcache modes than with the published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1. In a separate comparison against OpenAPI Generator 7.26 on the same Stripe contract, the candidate took **4.180 ms** to construct the client and retrieve one customer without OPcache, versus **89.626 ms**. Installed packages occupied **13.82 MB** and **68.83 MB**, respectively. [Stripe follow-up](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md)
 
 ## In thirty seconds
 

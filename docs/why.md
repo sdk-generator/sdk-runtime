@@ -2,53 +2,53 @@
 
 This runtime and its generator produce typed SDKs for PHP 8.4 and share their transport, authentication and hydration code across packages. The measurements below show how installation size, memory use and local call time vary across contracts and responses. [sdk-generator](https://github.com/sdk-generator/sdk-generator)
 
-The December 11 comparison generated SDKs from five contracts with 807 operations in total. The benchmark measures selected requests and records their fixtures, resolved dependencies and raw samples. [Commercial report](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md)
+The December 11 comparison generated SDKs from five contracts with 807 operations in total. The benchmark measures selected requests and records their fixtures, resolved dependencies and raw samples. [Earlier commercial report](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md) · [Integrated replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md)
 
 ## Stripe, 2026-12-11
 
-The commercial benchmark used the same 612-operation contract and customer response with the corrected candidate and OpenAPI Generator 7.26. Startup timings are medians from 36 paired blocks of fresh processes. PHP heap retained is the increase from transport setup through two calls, with the first result kept in memory.
+The final Stripe startup replay used the same 612-operation contract and customer response with the updated candidate and OpenAPI Generator 7.26. Startup timings are medians from 24 paired blocks per OPcache mode. PHP heap retained is the increase from transport setup through two calls, with the first result kept in memory.
 
-| Stripe customer lookup | Corrected candidate | OpenAPI Generator 7.26 |
+| Stripe customer lookup | Updated candidate | OpenAPI Generator 7.26 |
 | --- | ---: | ---: |
-| Client construction and first call, OPcache off | 4.24 ms | 87.71 ms |
-| Client construction and first call, OPcache file cache | 1.69 ms | 15.33 ms |
+| Client construction and first call, OPcache off | 4.180 ms | 89.626 ms |
+| Client construction and first call, OPcache file cache | 1.646 ms | 15.172 ms |
 | Generated PHP | 11,026,245 B | 66,836,032 B |
-| Everything installed | 13,825,152 B | 68,825,995 B |
-| PHP heap retained, OPcache off | 1,374 KiB | 28,753 KiB |
+| Everything installed | 13,818,012 B | 68,825,995 B |
+| PHP heap retained, OPcache off | 1,306 KiB | 28,753 KiB |
 
-[Commercial benchmark and exact revisions](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md)
-
-For `GET /v1/customers?limit=50`, the corrected candidate took **8.6–10.9% less time per warm call** than a Stripe SDK generated with sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1. Without OPcache the published stack took 152.9–156.9 µs and the corrected candidate 138.8–139.8 µs per call across two series. With OPcache's file cache, the medians were 144.7–148.7 µs and 132.2–135.9 µs. The paired confidence intervals were below zero for all four comparisons. A third series reduced warm call time by 11.2% without OPcache and by 7.3% with its file cache. Both variants sent the same request and hydrated the same data through mocked Guzzle transport. [Stripe profile, measurements and exact inputs](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/inputs/results/2026-12-11-stripe-profile/REPORT.md)
+For `GET /v1/customers?limit=50`, the final 36-block replay measured 133.499 µs per warm call without OPcache versus 146.315 µs on the published stack, a reduction of 8.8%. With OPcache's file cache, the times were 127.049 and 139.663 µs, a reduction of 9.0%. The earlier Stripe list trials and startup figures remain available with their original versions and inputs. [Final Stripe replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md) · [Earlier startup replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md#stripe) · [Earlier list profiling](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/inputs/results/2026-12-11-stripe-profile/REPORT.md)
 
 ## Casafari and public APIs, 2026-12-11
 
-Both generators produced SDKs for all 195 operations in these four contracts. Warm timings are medians from 36 paired blocks per scenario on PHP 8.4 with mocked Guzzle transport. The public API cases used captured responses. Casafari used synthetic responses from its benchmark fixtures. [Commercial benchmark](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md)
+The candidate generated all 195 operations in these four contracts. Warm timings are medians from 32 paired blocks per scenario on PHP 8.4 with mocked Guzzle transport. The public API cases used captured responses. Casafari used synthetic responses from its benchmark fixtures. [Integrated replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
 
 | Contract | Generated PHP, candidate | Generated PHP, OpenAPI Generator 7.26 | Installed, candidate | Installed, OpenAPI Generator 7.26 |
 | --- | ---: | ---: | ---: | ---: |
-| Casafari, 46 operations | 962,282 B | 4,743,937 B | 3,761,347 B | 6,277,444 B |
-| PokeAPI, 102 operations | 918,862 B | 5,149,007 B | 3,717,842 B | 6,684,101 B |
-| Wikimedia, 35 operations | 239,943 B | 1,819,377 B | 3,038,979 B | 3,336,165 B |
-| met.no, 12 operations | 57,499 B | 386,262 B | 2,856,506 B | 1,880,749 B |
+| Casafari, 46 operations | 962,282 B | 4,743,937 B | 3,754,207 B | 6,277,444 B |
+| PokeAPI, 102 operations | 949,466 B | 5,149,007 B | 3,741,306 B | 6,684,101 B |
+| Wikimedia, 35 operations | 239,943 B | 1,819,377 B | 3,031,839 B | 3,336,165 B |
+| met.no, 12 operations | 57,499 B | 386,262 B | 2,849,366 B | 1,880,749 B |
 
 Generated PHP counts source bytes. Installed size counts all files in the SDK and its production dependencies. Applications that install multiple generated SDKs share the same runtime.
 
 | Scenario | Time, candidate | Time, OpenAPI Generator 7.26 | Peak PHP memory, candidate | Peak PHP memory, OpenAPI Generator 7.26 |
 | --- | ---: | ---: | ---: | ---: |
-| Casafari, types | 121.0 µs | 142.0 µs | 2,494 KiB | 2,397 KiB |
-| Casafari, location | 53.8 µs | 49.2 µs | 2,620 KiB | 2,558 KiB |
-| PokeAPI, one Pokémon | 3.692 ms | 6.941 ms | 9,782 KiB | 14,396 KiB |
-| PokeAPI, list of 20 | 47.6 µs | 55.8 µs | 2,508 KiB | 3,495 KiB |
-| Wikimedia, article | 78.5 µs | 134.2 µs | 2,435 KiB | 2,255 KiB |
-| Wikimedia, top pages | 923.8 µs | 1,647.8 µs | 3,848 KiB | 4,351 KiB |
-| met.no, compact forecast | 597.5 µs | 1,613.0 µs | 3,802 KiB | 4,933 KiB |
-| met.no, complete forecast | 740.0 µs | 1,840.2 µs | 3,983 KiB | 5,114 KiB |
+| Casafari, types | 105.7 µs | 133.75 µs | 2,490 KiB | 2,397 KiB |
+| Casafari, location | 48.75 µs | 44.4 µs | 2,616 KiB | 2,558 KiB |
+| PokeAPI, one Pokémon | 2.479 ms | 6.452 ms | 9,772 KiB | 14,403 KiB |
+| PokeAPI, list of 20 | 45.25 µs | 53.7 µs | 2,510 KiB | 3,502 KiB |
+| Wikimedia, article | 77.55 µs | 138.85 µs | 2,438 KiB | 2,262 KiB |
+| Wikimedia, top pages | 862.75 µs | 1,563.0 µs | 3,850 KiB | 4,358 KiB |
+| met.no, compact forecast | 614.85 µs | 1,630.2 µs | 3,804 KiB | 4,909 KiB |
+| met.no, complete forecast | 696.55 µs | 1,718.75 µs | 3,986 KiB | 5,090 KiB |
 
-Against published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1, the candidate's median warm wall time was 5.9% higher for one Pokémon (95% interval 3.8–8.7%) and 10.6% higher for Casafari types (6.1–14.0%). Wikimedia article-history client setup and first call took 7.0% longer (2.3–11.6%). The same runs include both baselines and record uncertainty for every case. [Commercial benchmark](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md)
+Compared with published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1, the warm Pokémon lookup took 24.7% less time (95% interval 23.7–26.1% less). Casafari's types call measured 105.70 µs against 105.75 µs (−0.05%, interval −2.79% to +2.57%). PokeAPI list setup plus first call increased from 3.880 to 4.080 ms in the integrated run (+5.2%, interval +1.1% to +7.9%). The separate native control gave 4.086 versus 4.113 ms (+0.7%, interval −4.0% to +4.8%). [Integrated replay and uncertainty](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+
+The earlier commercial run measured higher candidate times for one Pokémon and Casafari types. It also measured a 7.0% increase for Wikimedia article-history setup plus first call, with reflection in the benchmark's compatibility helper. A separate 72-block test per OPcache mode used native constructors and measured +1.5% without OPcache (interval −1.3% to +4.3%) and −1.9% with its file cache (−5.0% to +1.4%). The integrated replay measured 4.200 ms for the updated candidate and 4.210 ms for the published stack. [Earlier commercial comparison](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md) · [Wikimedia follow-up](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#wikimedia)
 
 ## Small API startup, 2026-12-11
 
-The synthetic `accounts` and `orders` fixtures measure client construction plus the first call with mocked HTTP. Each median uses 36 fresh PHP processes per tool and cache mode. With OPcache off, `accounts` included 9 files during setup and 37 during the first call in the candidate, compared with 3 and 26 with OpenAPI Generator. For `orders` the counts were 9 and 36, compared with 3 and 26.
+The earlier commercial test uses synthetic `accounts` and `orders` fixtures to measure client construction plus the first call with mocked HTTP. Each median uses 36 fresh PHP processes per tool and cache mode. With OPcache off, `accounts` included 9 files during setup and 37 during the first call in the candidate, compared with 3 and 26 with OpenAPI Generator. For `orders` the counts were 9 and 36, compared with 3 and 26.
 
 | Client construction and first call | Corrected candidate | OpenAPI Generator 7.26 | Ratio |
 | --- | ---: | ---: | ---: |
