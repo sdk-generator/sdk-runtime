@@ -178,6 +178,7 @@ final readonly class SDKGenerator\Runtime\Operation
     property public readonly string $responseMediaType
 
 abstract class SDKGenerator\Runtime\Param extends SDKGenerator\Runtime\Model
+    const protected USES_WIRE_ATTRIBUTES
     method protected isParameter(string $field): bool
     method public toArray(): array
 

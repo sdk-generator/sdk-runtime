@@ -38,6 +38,25 @@ final class InputModelsTest extends TestCase
         self::assertSame(['on-behalf-of' => 'subuser1'], $headers->toArray());
     }
 
+    public function testParametersCanSkipWireLookupAndKeepInitializedValues(): void
+    {
+        $query = new class extends QueryParams {
+            protected const bool USES_WIRE_ATTRIBUTES = false;
+
+            public ?int $limit;
+            public ?int $offset = null;
+
+            public function wireValues(): array
+            {
+                throw new \LogicException('Wire lookup must be skipped for this class.');
+            }
+        };
+
+        self::assertSame(['offset' => null], $query->toArray());
+        $query->limit = 20;
+        self::assertSame('limit=20', $query->toQueryString());
+    }
+
     public function testAFormBodyAcceptsNamedFieldsAndReusesNestedDtoSerialization(): void
     {
         $address = new class extends DTO { public string $city = 'Madrid'; };

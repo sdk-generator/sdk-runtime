@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Generated parameter classes without `#[Wire]` attributes can skip wire-name lookup in `toArray()`. See [the generator contract](docs/PUBLIC_API.md#tier-2-generator-contract).
 - Runtime benchmarking scripts, fixtures and manual workflows now live in [sdk-benchmark](https://github.com/sdk-generator/sdk-benchmark/tree/main/runtime).
 - DTO resolves and hydrates each incoming field once. Model shares field types and validation. FormBody assigns typed values supplied by the caller and serializes them as form fields. See [field names](docs/using-an-sdk.md#field-names).
 - **Breaking:** `PROPERTY_MAP` and `WIRE_PROPERTY_MAP` are gone. A property is named like its wire field, reserved words included; a name that cannot be a PHP identifier carries `#[Wire('X-Mode')]` (new `SDKGenerator\Runtime\Wire`, read once per class by reflection). See [migrating](docs/MIGRATING.md) and [field names](docs/using-an-sdk.md#field-names).

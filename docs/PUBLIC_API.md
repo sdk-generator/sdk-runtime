@@ -63,6 +63,7 @@ This contract covers helpers called by `sdk-generator` at build time and by gene
 - `Constraints::compileSchema()` and `Constraints::validate()`
 - `FormatValidator::check()` and `FormatValidator::asserted()` (see [FORMATS.md](FORMATS.md))
 - `DTO::assignMember()` and `DTO::assigning()`, which every generated model calls. They are not tagged `@internal`, because code outside the runtime (the generated SDK) calls them and static analysis (PHPStan) reports a call to an `@internal` member from another package.
+- `Param::USES_WIRE_ATTRIBUTES` defaults to `true`. A generated subclass can declare `protected const bool USES_WIRE_ATTRIBUTES = false;` when its fields, including inherited fields, have no `#[Wire]` attributes. This lets `toArray()` use the initialized fields directly.
 
 ## Tier 3: internal
 
