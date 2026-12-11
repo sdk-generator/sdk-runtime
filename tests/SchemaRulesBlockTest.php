@@ -4,9 +4,17 @@ namespace SDKGenerator\Runtime\Tests;
 
 use SDKGenerator\Runtime\Constraints;
 use SDKGenerator\Runtime\DTO;
+use SDKGenerator\Runtime\JsonHydrator;
 use SDKGenerator\Runtime\Map;
 use TypedArray\TypedArray;
 use PHPUnit\Framework\TestCase;
+
+final class ResponseCodes extends TypedArray
+{
+    protected string $expected_type = 'integer';
+    protected array $item_rules = ['minimum' => 1];
+    protected array $array_rules = ['uniqueItems' => true];
+}
 
 final class SchemaRulesBlockTest extends TestCase {
     public function testNumericLimitsDecimalMultiplesAndJsonEquality(): void {
@@ -53,6 +61,27 @@ final class SchemaRulesBlockTest extends TestCase {
         try { $map->jsonSerialize(); self::fail('Map mutation escaped property count validation.'); }
         catch (\UnexpectedValueException) { self::assertTrue(true); }
     }
+    public function testTypedCollectionsAreCheckedByExplicitResponseValidation(): void
+    {
+        $class = (new class extends DTO {
+            public ResponseCodes $codes;
+        })::class;
+
+        $valid = JsonHydrator::decode('{"codes":[1,2]}', $class);
+        $valid->validateForResponse();
+
+        foreach ([[1, 1], [0, 1]] as $items) {
+            $response = JsonHydrator::decode(json_encode(['codes' => $items], JSON_THROW_ON_ERROR), $class);
+            self::assertSame($items, $response->codes->toArray());
+            try {
+                $response->validateForResponse();
+                self::fail('A collection read from the response bypassed explicit validation.');
+            } catch (\TypedArray\RuleViolation) {
+                self::assertSame($items, $response->codes->toArray());
+            }
+        }
+    }
+
     public function testInheritedArrayObjectMutationsCannotBypassItemRules(): void {
         $values = new class([2, 4]) extends TypedArray {
             protected string $expected_type = 'integer';

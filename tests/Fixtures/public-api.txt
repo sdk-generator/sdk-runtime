@@ -70,9 +70,9 @@ class SDKGenerator\Runtime\DTO extends SDKGenerator\Runtime\Model implements Jso
     const protected WRITE_ONLY_FIELDS
     method protected assignMember(string $name, mixed $value): void
     method protected checkModelRules(array $fields, string $mode): void
-    method protected fields(): array
     method protected fieldsNotIn(string $mode): array
     method protected validateConstructionInput(object $json): void
+    method protected validateWithMode(string $mode): void
     method public __construct(?object $json = NULL)
     method public __toString(): string
     method public additionalProperties(): array

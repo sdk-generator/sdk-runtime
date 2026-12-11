@@ -44,6 +44,28 @@ final class RequestBodiesTest extends TestCase {
             catch (\UnexpectedValueException) { self::assertCount(7, $transport->sent); }
         }
     }
+    public function testNativeBodyRulesAreCheckedBeforeDispatch(): void
+    {
+        $transport = new FakeTransport(new HttpResponse(200, '', []));
+        $client = $this->client($transport);
+        $unique = ['type' => Tags::class, 'nullable' => false, 'required' => true, 'rules' => ['uniqueItems' => true]];
+        $empty = ['type' => \stdClass::class, 'nullable' => false, 'required' => true,
+            'rules' => ['jsonSchema' => '{"type":"object","additionalProperties":false}']];
+        $client->post(new Tags(['a', 'b']), $unique);
+        $client->post(new \stdClass(), $empty);
+        self::assertSame('["a","b"]', $transport->sent[0]['body']);
+        self::assertSame('{}', $transport->sent[1]['body']);
+
+        foreach ([[new Tags(['a', 'a']), $unique], [(object) ['extra' => 1], $empty]] as [$body, $contract]) {
+            try {
+                $client->post($body, $contract);
+                self::fail('A native body that violates its operation contract reached HTTP.');
+            } catch (\UnexpectedValueException) {
+                self::assertCount(2, $transport->sent);
+            }
+        }
+    }
+
     public function testCollectionsMapsAndDirectionalModelsReuseSerialization(): void {
         $transport = new FakeTransport(new HttpResponse(200, '', []));
         $client = $this->client($transport);

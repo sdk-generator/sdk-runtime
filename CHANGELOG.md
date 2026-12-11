@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [3.0.0] — 2026-12-11
+
+- Explicit DTO validation checks nested typed collections, including collections read from responses. Native request bodies enforce operation-level rules before dispatch. JSON aliases and additional properties preserve both values when an additional wire name matches a declared PHP property name.
 
 - Generated parameter classes without `#[Wire]` attributes can skip wire-name lookup in `toArray()`. See [the generator contract](docs/PUBLIC_API.md#tier-2-generator-contract).
 - Runtime benchmarking scripts, fixtures and manual workflows now live in [sdk-benchmark](https://github.com/sdk-generator/sdk-benchmark/tree/main/runtime).
@@ -8,7 +10,7 @@
 - **Breaking:** `PROPERTY_MAP` and `WIRE_PROPERTY_MAP` are gone. A property is named like its wire field, reserved words included; a name that cannot be a PHP identifier carries `#[Wire('X-Mode')]` (new `SDKGenerator\Runtime\Wire`, read once per class by reflection). See [migrating](docs/MIGRATING.md) and [field names](docs/using-an-sdk.md#field-names).
 - **Breaking:** `Model` holds typed fields and rules only (`REQUIRED_FIELDS`, `VALIDATION`, assignment hooks, `validate()`). Everything JSON brings moved to `DTO`: readOnly and writeOnly fields, additional properties, discriminators, `MODEL_VALIDATION`, `validateForRequest()`/`validateForResponse()` and the JSON serializers. `FormBody` serializes its own fields (`serializeForRequest()`); `FormSerializer` and `MultipartSerializer` take a `DTO` or a `FormBody`.
 - **Breaking:** parameter classes (`Param`, `QueryParams`, `Headers`, `CookieParams`) no longer read `OPERATION_FIELDS`: each holds one location and gives its values under their wire names. New `PathParams` for path parameter groups; `ApiClient::executeInputs()` takes one (or an array).
-- **Breaking:** one way to execute an operation. `ApiClient::executeArguments()` and `executeBody()` are removed, with the combined inputs they ran (`DTO` with `OPERATION_FIELDS`, `InputBuilder::build()`, `RequestParameters::withCookies()`, the `DTO::isParameter()` override): generated and hand-written clients call `executeInputs($operation, path:, body:, query:, headers:, cookies:)`, or `executeOperation()` with a `RequestInput`. See [migrating](docs/MIGRATING.md#migrating-to-a-single-way-of-executing-next-major) and [operation metadata](docs/operation-metadata.md#executing).
+- **Breaking:** one way to execute an operation. `ApiClient::executeArguments()` and `executeBody()` are removed, with the combined inputs they ran (`DTO` with `OPERATION_FIELDS`, `InputBuilder::build()`, `RequestParameters::withCookies()`, the `DTO::isParameter()` override): generated and hand-written clients call `executeInputs($operation, path:, body:, query:, headers:, cookies:)`, or `executeOperation()` with a `RequestInput`. See [migrating](docs/MIGRATING.md#executing-operations) and [operation metadata](docs/operation-metadata.md#executing).
 - **Breaking:** the `errors` key of operation metadata, `Operation::$errors` and `Operation::errorTypeFor()` are removed; `errorResponses` describes every error status, and its DTO entries become `ApiException::$error`. An error status without an entry is an `ApiException` with `$error` null.
 
 - **Breaking:** `SDKGenerator\Runtime\TypedArray` is removed. Collections extend `\TypedArray\TypedArray` from typed-array `^1.5.0`, which checks item rules (`$item_rules`) and list rules (`$array_rules`) on every write and throws `\TypedArray\RuleViolation`. The hydrator builds collections from answers with `trusted()`. `ITEM_VALIDATION` and `COLLECTION_VALIDATION` are gone, and a collection no longer casts to its JSON. See [migrating](docs/MIGRATING.md).

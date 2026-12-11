@@ -259,7 +259,9 @@ abstract class Model
         } elseif ($value instanceof AnyOf) {
             $value->validateForMode($mode);
         } elseif ($value instanceof TypedArray || is_array($value)) {
-            // A collection checks its own items' type and rules on every write; what is left is what they contain.
+            if ($value instanceof TypedArray) {
+                $value->validateContents();
+            }
             foreach ($value as $item) {
                 if (is_object($item) || is_array($item)) {
                     self::validateNestedValue($item, $mode);

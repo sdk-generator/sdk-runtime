@@ -16,7 +16,7 @@ Pick your starting point.
 | Decoding an error message | [Troubleshooting](troubleshooting.md) |
 | Looking for a class or method | [API reference](api-reference.md) |
 | Wondering what may change between versions | [Public API and versioning](PUBLIC_API.md) |
-| Moving from 1.0.0 | [Migrating from 1.0.0](MIGRATING.md) |
+| Moving to another runtime major | [Migrating](MIGRATING.md) |
 | Wondering why it is designed this way | [Design decisions](DECISIONS.md) |
 
 ## The model in one minute
@@ -26,17 +26,19 @@ generated SDK                       sdk-runtime
 ─────────────                       ───────────
 Client  ── extends ──────────────►  ApiClient        sends operations
 Resources\Users ── extends Client   (one per route group)
-DTOs\User ── extends ────────────►  DTO              typed, validated models
+DTOs\User ── extends ────────────►  DTO              JSON models
+A form body extends  ───────────►  FormBody         typed form fields
+A path group extends  ──────────►  PathParams       typed path fields
 Collections\Tags ── extends ─────►  \TypedArray\TypedArray  typed lists (typed-array library)
 Configuration ── extends ────────►  Configuration    connection options
 ```
 
-- A **client** owns its transport, credentials and server choice. There is no global state inside the runtime.
+- An explicit **client** owns its transport, credentials and server choice. Generated static facades use a shared connection configured by the SDK.
 - A **resource** is a client scoped to one group of routes. `$client->resource(Users::class)` shares the client's transport and credentials.
-- An **operation** is a small array that describes one HTTP call (method, path, types, rules). Generated resources hold one per route; the runtime executes it. You never write these by hand unless you write a generator: see [Operation metadata](operation-metadata.md).
+- An **operation** is a small array that describes one HTTP call (method, path, types, rules). Generated resources hold one per route; the runtime executes it. SDK authors can also supply metadata in [a hand-written client](writing-an-sdk-by-hand.md).
 
 ## Conventions in these docs
 
-- Examples use a generated SDK called `Acme\Accounts`. Replace it with your own.
+- Examples use `Acme\Accounts` for a sample generated SDK. PokeAPI and Wikimedia examples use their generated class names.
 - “Throws X” always means the exception class listed in [Errors](using-an-sdk.md#errors).
-- Everything marked *opt-in* is off unless you enable it, so upgrading never changes behavior silently.
+- Retry and redirect policies are opt-in. See [Migrating](MIGRATING.md) for major-version changes.

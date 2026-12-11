@@ -30,7 +30,7 @@ Two protected methods on `ApiClient` run an operation. Choose by what the method
 | `executeInputs($op, array\|PathParams $path = [], mixed $body = Omitted::Value, ?QueryParams $query = null, ?Headers $headers = null, ?CookieParams $cookies = null)` | The generated method takes each location as its own argument. `$path` is an array of path values or a `PathParams` object; `$body` is left as `Omitted::Value` when the caller sent no body (JSON `null` is a body). |
 | `executeOperation($op, RequestInput $input = new RequestInput())` | You already have the values split by where they travel: `new RequestInput(path: [...], query: [...], headers: [...], body: ..., bodyPresent: true)`. |
 
-Each parameter object holds one location: `QueryParams`, `Headers` and `CookieParams` give their values under their wire names and carry their own serialization (see [Models](#models)). Generated code calls `executeInputs()`:
+Each parameter object holds one location and exposes values under their wire names. Generated code calls `executeInputs()` with a path array or `PathParams` and its other inputs.
 
 ```php
 public function post(DTOs\NewUser $body, ?Params\Query\Users\Post $query = null, ?Headers\Users\Post $headers = null): DTOs\User
@@ -50,7 +50,7 @@ public function post(DTOs\NewUser $body, ?Params\Query\Users\Post $query = null,
 | `method`, `path` | required | HTTP method and path template (`/users/{id}`). |
 | `label` | `"METHOD path"` | Name used in error messages. |
 | `security` | `[]` | Alternatives (OR) of scheme names (AND), as `[['ApiKey' => []], ['Bearer' => []]]`. An empty entry means optional auth. |
-| `validation` | `[]` | Parameter name → rules (see [Validation](validation.md)). |
+| `validation` | `[]` | Legacy operation-level parameter rules. Generated parameter classes declare their own rules. |
 | `requestBody` | `null` | `['type' => Class, 'nullable' => bool, 'required' => bool, 'rules' => [...], 'encoding' => 'json'\|'text'\|'binary']` |
 | `requestMediaType` | `application/json` | Also `application/x-www-form-urlencoded`, `multipart/form-data`. |
 | `bodySerialization` | `[]` | Form array fields → `multi`, `csv`, `ssv`, `tsv`, `pipes`, `deepObject`, `nested`, `form-object`, `form-object-explode`. |
@@ -62,6 +62,8 @@ public function post(DTOs\NewUser $body, ?Params\Query\Users\Post $query = null,
 | `headerSerialization` | `[]` | (For plain arrays; a `Headers` class declares its own `SERIALIZATION`.) Header names → `csv`, `ssv`, `tsv`, `pipes`, `object`, `object-explode`. |
 | `parameterContent` | `[]` | Parameters carried as JSON or text media (by location). |
 
+The runtime applies `requestBody['rules']` to present native values before dispatch. Use them for rules owned by the operation, such as `uniqueItems` on its root list. An already-built DTO is serialized with its request fields. [Validation](validation.md)
+
 ### Response
 
 | Key | Default | Meaning |
@@ -70,7 +72,7 @@ public function post(DTOs\NewUser $body, ?Params\Query\Users\Post $query = null,
 | `responseType` | `null` | Class or scalar the success body becomes. `null` = no body. A PSR-7 `ResponseInterface` class name hands the raw response over. |
 | `schemaNullable` | `false` | The JSON body may be `null`. |
 | `noContentAllowed` | `false` | An empty body returns `null`. |
-| `responseValidation` | `[]` | Kept for compatibility; an answer is not validated, so nothing applies it. |
+| `responseValidation` | `[]` | Legacy metadata. Response body rule checks are explicit methods on the returned model or collection where available. |
 | `responseMediaType` | `application/json` | Sent in `Accept`. |
 | `responseEncoding` | `json` | `json`, `text`, `binary`, or a streaming one: `jsonl`, `json-seq`, `sse` (the call then returns a `\Generator`). |
 | `responseTypes` | `[]` | Per-status entries (below). Overrides the single-response keys above. |

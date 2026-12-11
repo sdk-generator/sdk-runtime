@@ -42,9 +42,11 @@ Generated PHP counts source bytes. Installed size counts all files in the SDK an
 | met.no, compact forecast | 614.85 µs | 1,630.2 µs | 3,804 KiB | 4,909 KiB |
 | met.no, complete forecast | 696.55 µs | 1,718.75 µs | 3,986 KiB | 5,090 KiB |
 
-Compared with published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1, the warm Pokémon lookup took 24.7% less time (95% interval 23.7–26.1% less). Casafari's types call measured 105.70 µs against 105.75 µs (−0.05%, interval −2.79% to +2.57%). PokeAPI list setup plus first call increased from 3.880 to 4.080 ms in the integrated run (+5.2%, interval +1.1% to +7.9%). The separate native control gave 4.086 versus 4.113 ms (+0.7%, interval −4.0% to +4.8%). [Integrated replay and uncertainty](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+Compared with published sdk-generator 3.0.0, sdk-runtime 2.1.0 and typed-array 1.4.1, the warm Pokémon lookup took 24.7% less time (95% interval 23.7–26.1% less). Casafari's types call measured 105.70 µs against 105.75 µs (−0.05%, interval −2.79% to +2.57%). The earlier integrated run measured PokeAPI list setup plus first call at 3.880 ms on the published stack and 4.080 ms on that candidate (+5.2%, interval +1.1% to +7.9%). The separate native control gave 4.086 and 4.113 ms (+0.7%, interval −4.0% to +4.8%). [Integrated replay and uncertainty](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
 
 The earlier commercial run measured higher candidate times for one Pokémon and Casafari types. It also measured a 7.0% increase for Wikimedia article-history setup plus first call, with reflection in the benchmark's compatibility helper. A separate 72-block test per OPcache mode used native constructors and measured +1.5% without OPcache (interval −1.3% to +4.3%) and −1.9% with its file cache (−5.0% to +1.4%). The integrated replay measured 4.200 ms for the updated candidate and 4.210 ms for the published stack. [Earlier commercial comparison](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md) · [Wikimedia follow-up](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#wikimedia)
+
+A later December 11 PokeAPI list replay measured 324 paired blocks per OPcache mode with the same captured response. Client setup plus first call went from **3.845 to 3.799 ms** with OPcache off (−1.21%, 95% interval −2.03% to −0.53%) and from **1.587 to 1.551 ms** with the warmed OPcache file cache (−2.23%, interval −3.16% to −1.14%). [Final PokeAPI cold startup replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-pokeapi-list-cold/REPORT.md#final-repeat)
 
 ## Small API startup, 2026-12-11
 
@@ -61,30 +63,36 @@ All four confidence intervals for the change against the published project stack
 
 ## What you write
 
-**Authentication that works.** The API declares OAuth2 client credentials, so you give the SDK a client id and a secret and it fetches the token, keeps it and renews it before it expires, replaying a call once after a `401`:
+**OAuth2 client credentials.** Configure the token URL, client ID and secret. The runtime fetches and caches the token, renews it before expiry and can replay a request once after a `401`.
 
 ```php
+use SDKGenerator\Runtime\Configuration;
+use SDKGenerator\Runtime\Security\{OAuth2Client, OAuth2ClientCredentials, OAuth2Endpoints, OAuth2Options, SecurityCredentials};
+
+$configuration = new Configuration();
 $configuration->securityCredentials = new SecurityCredentials([
     'OAuth2ClientCredentials' => new OAuth2ClientCredentials(
-        new OAuth2Endpoints('https://api.casafari.com/oauth/token'),
+        new OAuth2Endpoints($tokenUrl),
         new OAuth2Client($clientId, $clientSecret),
         new OAuth2Options(scopes: ['api']),
     ),
 ]);
 ```
 
-OpenAPI Generator's client gives you `setAccessToken($token)`: getting the token, storing it and renewing it every 30 minutes is your code. The same goes for the authorization code flow with PKCE, OpenID Connect discovery, ID token validation and scope checks, which this runtime has.
+The OpenAPI Generator PHP client in this comparison accepts a token via `setAccessToken($token)`. Token acquisition, caching and renewal are managed by the caller. [Authentication](authentication.md)
 
-**Models you use like PHP.** A property is a property, typed natively, with no getters and setters:
+**Typed properties.** The Casafari coordinate query takes floats, then checks the limits declared in the API contract.
 
 ```php
-$location->name;                 // string
-$params->latitude = 41.3874;     // a float; "north" is a TypeError, 91 is refused
+use CasafariSDK\Params\Query\Api\V1\References\Locations\ByCoordinates\Get;
+
+$coordinates = new Get(latitude: 41.3874, longitude: 2.1686);
+$coordinates->latitude = 41.4;
 ```
 
 In OpenAPI Generator's model the same read is `$location->getName()`, and `$model->setLocationId('abc')` on an integer field stores the string without complaint: its setters have untyped parameters and check `null` and the limits the contract declares, not the PHP type of the value.
 
-**An answer that does not fit fails loudly.** If a server sends `"location_id": "abc"` for an integer, this runtime raises `InvalidResponseException` carrying the raw response; OpenAPI Generator's client turns it into `0` and carries on. (Details of what is and is not checked, and why an answer is otherwise trusted, in [Validation](validation.md).)
+**Typed response decoding.** If an endpoint sends `"location_id": "abc"` for an integer, this runtime raises `InvalidResponseException` with the raw response. The OpenAPI Generator PHP decoder used in the comparison casts that value to `0`. [Validation](validation.md)
 
 **Policies, not plumbing.** Retries with `Retry-After`, redirects with the safeguards a browser has, middleware, proxies, servers and server variables are one `Configuration` object. The generated PHP client of OpenAPI Generator has none of these; you configure Guzzle yourself.
 
@@ -96,12 +104,12 @@ We would rather you choose well than choose us:
 - **Your contract uses something we refuse.** This generator is a deliberate subset of OpenAPI and rejects, with a message, what it does not support (remote `$ref`, structured XML models and some exotic compositions; see [Supported scope](https://github.com/sdk-generator/sdk-generator/blob/main/docs/SUPPORTED_SCOPE.md)). OpenAPI Generator covers more of the standard.
 - **You need another language.** This is PHP only.
 - **Your API is small and each request starts a process.** The `accounts` and `orders` startup measurements show lower client construction and first-call times with OpenAPI Generator 7.26. [Small API startup](#small-api-startup-2026-12-11) · [Historical startup measurements](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/README.md#last-results-2026-12-04)
-- **You want answers checked.** An answer is read as the API sent it (decision D25): PHP's own type errors still refuse a value that does not fit, but a rule such as a length or a range is not checked on a response, and a field the API left out is simply not set. If your API is not trustworthy, validate in your own code.
+- **You want answers checked.** An answer is read as the API sent it (decision D25): PHP's own type errors still refuse a value that does not fit, but a rule such as a length or a range is not checked on a response, and a field the API left out is simply not set. For an explicit check, call `validateForResponse()` on a DTO or `validateContents()` on a typed list. [Validation](validation.md)
 
 ## Why it is cheaper
 
-- **One engine.** Hydration, serialization, authentication and errors are in the runtime; a fix reaches every SDK with a `composer update`.
-- **Nothing is checked twice.** A value is checked where it enters a model (a PHP 8.4 `set` hook). A call only serializes, and an answer is read without a second pass.
+- **One engine.** Hydration, serialization, authentication and errors live in the runtime. `composer update` picks up fixes when the SDK's runtime constraint permits that version.
+- **Model rules run at assignment.** Generated PHP 8.4 `set` hooks check a value as it enters a model. The client serializes already-built models and reads response models without a schema-rule pass. Native request bodies can have operation-level input rules. [Validation](validation.md)
 - **Inline hydration.** The generator writes, per model, a `match` that converts the common members directly, and leaves only the unusual ones to the general path.
-- **Typed collections and maps** reuse one small library, [TypedArray](https://github.com/sdk-generator/typed-array), instead of generating a class of array plumbing per list.
+- **Collections share their implementation.** Typed lists use [typed-array](https://github.com/sdk-generator/typed-array) and maps use the runtime's `Map`.
 - **Only what you use is loaded.** Classes load on demand, and the installed package leaves out its tests and development files.

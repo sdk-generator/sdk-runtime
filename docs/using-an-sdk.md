@@ -1,8 +1,10 @@
 # Using an SDK
 
+> This guide covers the 3.x runtime and SDKs generated for it. For the published 2.1.0 API, see the [2.1.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v2.1.0/docs).
+
 ## Calling operations
 
-Each route becomes a method. Path parameters are plain arguments, the request body is a model, and the query, headers and cookies each travel in their own optional object, named after the route and the verb.
+Each route becomes a method. A single scalar path parameter is a method argument. Multiple path parameters travel in a `PathParams` instance with named arguments. Query, headers and cookies each have their own parameter class. The operation signature gives the body type the API accepts.
 
 ```php
 $users = $client->resource(Users::class);
@@ -16,11 +18,20 @@ $new->name = 'Ada';
 $created = $users->post($new);                    // POST /users, JSON body
 ```
 
-Names follow the route: `GET /users/{id}` → `getById`, `POST /users` → `post`. The doc comment on each method shows the HTTP route and the API's `operationId`.
+The method name follows the route. `GET /users/{id}` becomes `getById` and `POST /users` becomes `post`. The doc comment shows the HTTP route and the API's `operationId`.
+
+This Wikimedia SDK path group supplies both language placeholders.
+
+```php
+use WikimediaSDK\PathParams\Transform\ListResource\Pair\ByFrom\ByTo;
+
+$path = new ByTo(from: 'en', to: 'es');
+$path->toArray(); // ['from' => 'en', 'to' => 'es']
+```
 
 ## Models
 
-A model (`DTO`) is a class with typed public properties, one per field of the API schema.
+`Model` is the base for typed fields and their rules. A JSON model extends `DTO`, which adds JSON hydration and serialization. A URL-encoded body extends `FormBody` and accepts typed PHP values. The SDK's body argument tells you which class to construct.
 
 ```php
 $user->id;                  // int
@@ -36,7 +47,7 @@ Rules that surprise people:
 - **Properties start uninitialized.** Reading one that was never set (required or not) throws `Error`. Test with `isset($model->nickname)`, or read only what the API always returns.
 - **Unknown fields in an answer are ignored.** If the API adds a field its schema does not declare, clients generated before still work. A model you build by hand from JSON (`new NewUser((object) [...])`) rejects fields it does not declare. See [Unknown properties](#unknown-properties).
 - **Dates and times are strings.** A `date-time` field is a `string` in the model; formats can be checked (see [Validation](validation.md#formats)) but are never converted to `DateTimeImmutable`.
-- **Models know their own rules.** Calling `$model->validate()` checks required fields and every declared rule (`minLength`, `pattern`, `enum`, formats…), and setting a property checks its rules. Sending a request does not validate anything, and an answer is read as the API sent it.
+- **Models know their own rules.** Assignment runs property hooks. Call `$model->validate()` to check required fields, declared rules and nested models or collections. To check a JSON model in a particular direction, call `validateForRequest()` or `validateForResponse()`.
 
 ### Creating and reading models
 
@@ -51,6 +62,47 @@ $user = DTOs\User::fromValue($decodedJsonObject);      // same, static form
 json_encode($new);                              // {"name":"Ada"}
 (string) $new;                                  // same text
 $new->validate();                               // throws if invalid
+```
+
+### JSON and form inputs
+
+This small example uses the runtime classes an SDK builds on. The DTO reads a wire name from decoded JSON. The form body accepts an enum case of its declared PHP type.
+
+```php
+use SDKGenerator\Runtime\{DTO, FormBody, Wire};
+
+final class Profile extends DTO
+{
+    protected const array REQUIRED_FIELDS = ['displayName'];
+    protected const array VALIDATION = ['displayName' => ['minLength' => 1]];
+
+    #[Wire('display-name')]
+    public string $displayName {
+        set {
+            $this->assigning('displayName', $value);
+            $this->displayName = $value;
+        }
+    }
+}
+
+enum Contact: string
+{
+    case Email = 'email';
+}
+
+final class PreferencesForm extends FormBody
+{
+    protected const array REQUIRED_FIELDS = ['contact'];
+
+    public Contact $contact;
+}
+
+$profile = new Profile((object) ['display-name' => 'Ada']);
+$profile->validateForRequest();
+echo $profile->toJsonForRequest(); // {"display-name":"Ada"}
+
+$form = new PreferencesForm(contact: Contact::Email);
+echo (string) $form; // contact=email
 ```
 
 ### Field names
@@ -76,7 +128,7 @@ You write `$user->displayName`; the JSON says `display-name`. When building a mo
 
 ### Read-only and write-only fields
 
-When the API marks a field `readOnly` it is never sent; `writeOnly` fields are never read. `validateForRequest()`, `validateForResponse()`, `jsonSerializeForRequest()` and `jsonSerializeForResponse()` apply the matching direction. You rarely call them yourself: the client does.
+The request serializer omits `readOnly` fields. Response models can omit `writeOnly` fields. When you need to check either direction, call `validateForRequest()` or `validateForResponse()` explicitly. Reading a response checks whether its values can be decoded into the declared PHP types. [Validation](validation.md)
 
 ### Collections and maps
 
@@ -85,7 +137,7 @@ When the API marks a field `readOnly` it is never sent; `writeOnly` fields are n
 | `\TypedArray\TypedArray` (generated subclasses, or the library's `StringArray`, `IntegerArray`...) | List of one type, checked on every write | `new \TypedArray\StringArray(['a'])`, `->append('b')`, `count()`, `foreach` |
 | `Map` | String-keyed dictionary of one type | `$map['key'] = $value`, `->getArrayCopy()` |
 
-Adding a wrong type throws `TypeError`.
+Adding a wrong type throws `TypeError`. A collection rule throws `\TypedArray\RuleViolation`. Call `$list->validateContents()` to check the item types and rules of a response list explicitly.
 
 ### One-of and any-of
 
@@ -145,7 +197,7 @@ try {
 
 ## Unknown properties
 
-When the API answers with a field the SDK's schema does not declare, the field is ignored: an API that adds a field never breaks a client generated before it. What you send is strict: a model built by hand from JSON rejects a field it does not declare (`InvalidArgumentException: Unknown JSON property …`). Schemas that declare `additionalProperties` accept extra fields: read them with `$model->additionalProperties()` or `getAdditionalProperty($name)`, write with `setAdditionalProperty($name, $value)`.
+When the API answers with a field the SDK's schema does not declare, the field is ignored: an API that adds a field never breaks a client generated before it. What you send is strict: a model built by hand from JSON rejects a field it does not declare (`InvalidArgumentException: Unknown JSON property …`). For schemas allowing additional properties, use their wire names with `getAdditionalProperty($name)` and `setAdditionalProperty($name, $value)`. `additionalProperties()` returns all of them. A JSON object can contain both a declared wire name such as `display-name` and an additional wire name such as `displayName`. The declared field is still accessed through `$model->displayName`.
 
 ## Response metadata
 

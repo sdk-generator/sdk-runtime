@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace SDKGenerator\Runtime\Execution;
 
+use SDKGenerator\Runtime\Constraints;
 use SDKGenerator\Runtime\DTO;
 use SDKGenerator\Runtime\FormBody;
 use SDKGenerator\Runtime\Model;
@@ -75,7 +76,8 @@ final class RequestBody
         if (!in_array($kind, ['json', 'text', 'binary'], true) || ($kind === 'json' && $encoding !== 'json')) {
             throw new \InvalidArgumentException('Request body encoding does not match its media type.');
         }
-        if ($kind === 'binary' && ($spec->requestBody['rules'] ?? []) !== []) {
+        $rules = $spec->requestBody['rules'] ?? [];
+        if ($kind === 'binary' && $rules !== []) {
             throw new \InvalidArgumentException('Binary body constraints are unsupported.');
         }
         if (!$bodyPresent) {
@@ -84,7 +86,16 @@ final class RequestBody
             }
             return $body;
         }
-        return Hydrator::hydrate($body, $spec->requestBody['type'], $spec->requestBody['nullable'], $spec->label . ' body');
+        $where = $spec->label . ' body';
+        $body = Hydrator::hydrate($body, $spec->requestBody['type'], $spec->requestBody['nullable'], $where);
+        // Native inputs can have rules that belong to this operation, such as a root list's uniqueItems.
+        if ($rules !== [] && !$body instanceof Model) {
+            if ($body === null) {
+                $rules = array_intersect_key($rules, ['const' => true, 'enum' => true, 'schema' => true, 'jsonSchema' => true]);
+            }
+            Constraints::validate($body, $rules, $where, 'request');
+        }
+        return $body;
     }
 
     /**

@@ -14,6 +14,8 @@ The original Wikimedia article-history result used a compatibility helper to con
 
 In the integrated replay, warm latency for one Pokémon fell 24.7% compared with the published project stack. The Casafari types change was within the measured variation. The PokeAPI list setup and first call increased from 3.880 to 4.080 ms (+5.2%, 95% interval +1.1% to +7.9%). For Wikimedia article history the same measure was 4.200 ms against 4.210 ms published. [Integrated replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
 
+The December 11 PokeAPI cold startup follow-up replayed client construction and the first list call in 324 paired blocks per OPcache mode. It measured 3.845 to 3.799 ms with OPcache off and 1.587 to 1.551 ms with the warmed file cache, from the published stack to the final performance candidate. [PokeAPI cold startup follow-up](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-pokeapi-list-cold/REPORT.md#final-repeat)
+
 ## What the audit changed
 
 Running the same scenarios against both tools found weaknesses in ours, which were fixed and released:

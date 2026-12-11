@@ -4,7 +4,7 @@
 
 JSON Schema 2020-12 and OpenAPI 3.1 treat `format` as an **annotation**: a value is not rejected just because it does not match. This runtime follows that default and adds an **explicit assertion**:
 
-- A model, parameter or response rule `'format' => 'date-time'` (next to `minLength`, `pattern`, ...) asserts the format.
+- A rule such as `'format' => 'date-time'` asserts the format when a model property or parameter is checked. To check a response model's rules, call `validateForResponse()`.
 - Without that rule `format` stays documentation. Nothing is asserted implicitly, so existing SDKs keep their behavior.
 - A format that is unknown, or that does not apply to the value's type (for example `date` on a number or `int32` on a string), asserts nothing and never fails. `float`, `double`, `password`, `binary` and vendor formats are annotations.
 - The `format` rule composes with the others and also applies to list items (`'items' => ['type' => 'string', 'rules' => ['format' => 'uuid']]`).

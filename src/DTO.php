@@ -86,7 +86,7 @@ class DTO extends Model implements \JsonSerializable, \Stringable
 
     public function setAdditionalProperty(string $name, mixed $value): void
     {
-        if (Wire::property($this, $name) !== null || property_exists($this, $name)) {
+        if (Wire::property($this, $name) !== null) {
             throw new \InvalidArgumentException('Property ' . static::class . "::$name is declared; assign it directly.");
         }
         if (!defined(static::class . '::ADDITIONAL_PROPERTIES_TYPE')) {
@@ -107,13 +107,6 @@ class DTO extends Model implements \JsonSerializable, \Stringable
     public function additionalProperties(): array
     {
         return AdditionalPropertyStore::all($this);
-    }
-
-    protected function fields(): array
-    {
-        $declared = $this->initializedProperties();
-        $additional = AdditionalPropertyStore::all($this);
-        return $additional === [] ? $declared : array_replace($declared, $additional);
     }
 
     /**
@@ -139,6 +132,14 @@ class DTO extends Model implements \JsonSerializable, \Stringable
         $this->validateWithMode('response');
     }
 
+    protected function validateWithMode(string $mode): void
+    {
+        parent::validateWithMode($mode);
+        foreach (AdditionalPropertyStore::all($this) as $value) {
+            self::validateNestedValue($value, $mode);
+        }
+    }
+
     protected function checkModelRules(array $fields, string $mode): void
     {
         if (static::MODEL_VALIDATION !== []) {
@@ -149,7 +150,7 @@ class DTO extends Model implements \JsonSerializable, \Stringable
             $property = constant(static::class . '::DISCRIMINATOR_PROPERTY');
             /** @var array<string, class-string> $mapping */
             $mapping = constant(static::class . '::DISCRIMINATOR_MAPPING');
-            $json = Serializer::fields($fields, [], Wire::names(static::class), 'neutral');
+            $json = $this->serializeFields($fields, [], 'neutral');
             $selected = Discriminator::select($json, $property, $mapping, static::class);
             if (!$this instanceof $selected) {
                 throw new \UnexpectedValueException('Discriminator disagrees with the hydrated class at ' . static::class . '.');
@@ -176,13 +177,27 @@ class DTO extends Model implements \JsonSerializable, \Stringable
     public function serializeValidated(string $mode): object
     {
         $excluded = $mode === 'request' ? static::READ_ONLY_FIELDS : static::WRITE_ONLY_FIELDS;
-        return Serializer::fields($this->fields(), $excluded, Wire::names(static::class), $mode);
+        return $this->serializeFields($this->fields(), $excluded, $mode);
     }
 
     /** @internal Multipart fields preserve direct PSR uploads, which are not JSON values. */
     public function multipartSerializeForRequest(): object
     {
-        return Serializer::fields($this->fields(), static::READ_ONLY_FIELDS, Wire::names(static::class), 'request', true);
+        return $this->serializeFields($this->fields(), static::READ_ONLY_FIELDS, 'request', true);
+    }
+
+    /**
+     * @param array<string, mixed> $declared
+     * @param list<string> $excluded
+     */
+    private function serializeFields(array $declared, array $excluded, string $mode, bool $multipart = false): object
+    {
+        $json = Serializer::fields($declared, $excluded, Wire::names(static::class), $mode, $multipart);
+        // Additional members already use wire names and can share a spelling with an aliased PHP property.
+        foreach (AdditionalPropertyStore::all($this) as $name => $value) {
+            $json->{$name} = Serializer::value($value, $mode, $multipart);
+        }
+        return $json;
     }
 
     public function jsonSerialize(): object

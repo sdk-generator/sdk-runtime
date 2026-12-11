@@ -11,7 +11,7 @@ Namespace: `SDKGenerator\Runtime` unless shown.
 | Member | Purpose |
 | --- | --- |
 | `static connect(Configuration\|string $configuration)` | Create a client. A string is a base URL with every other option at its default |
-| `resource(string $type): static` | A client for one resource class, sharing the transport, credentials and server choice |
+| `resource(string $type): ApiClient` | A client for one resource class, sharing the transport, credentials and server choice |
 | `lastResponse(): ?ResponseInfo` | Status and headers of the last response of *this* instance |
 | `static serverUrl($server = 0, $variables = [])` | Base URL for a declared root server |
 | `const SECURITY_SCHEMES`, `const SERVERS` | Declared by the SDK. See [Operation metadata](operation-metadata.md) |
@@ -35,9 +35,13 @@ The values of one call split by where they travel: `new RequestInput(path: [], q
 
 | Class | Purpose |
 | --- | --- |
-| `DTO` | Base of every model. `new X(?object $json)`, `static fromValue(object)`, `validate()`, `validateForRequest()`, `validateForResponse()`, `jsonSerialize()`, `jsonSerializeForRequest()`, `jsonSerializeForResponse()`, `additionalProperties()`, `getAdditionalProperty($name)`, `setAdditionalProperty($name, $value)`, `__toString()` |
+| `Model` | Base of DTOs, parameter groups and form bodies. Declares field rules and `validate()`. |
+| `Param`, `PathParams`, `QueryParams`, `Headers`, `CookieParams` | Separate parameter locations and their wire values (`toArray()`). |
+| `FormBody` | Typed form fields. Accepts matching PHP values and encodes a URL-encoded body. |
+| `Wire` | Attribute for a public property's wire name. |
+| `DTO` | Base of JSON models. `new X(?object $json)`, `static fromValue(object)`, `validate()`, `validateForRequest()`, `validateForResponse()`, `jsonSerialize()`, `jsonSerializeForRequest()`, `jsonSerializeForResponse()`, `additionalProperties()`, `getAdditionalProperty($name)`, `setAdditionalProperty($name, $value)`, `__toString()` |
 | `Request`, `Response` | `DTO` variants that serialize only the declared direction |
-| `\TypedArray\TypedArray` (the [typed-array](https://github.com/sdk-generator/typed-array) library) | List of one type, with optional `$item_rules` and `$array_rules`. `new X(array $items)`, `X::trusted($items)`, `append()`, array access, `count()`, iteration, `getExpectedType()`. A wrong type is a `TypeError`; a broken rule is a `\TypedArray\RuleViolation` |
+| `\TypedArray\TypedArray` (the [typed-array](https://github.com/sdk-generator/typed-array) library) | List of one type, with optional `$item_rules` and `$array_rules`. `new X(array $items)`, `X::trusted($items)`, `validateContents()`, `append()`, array access, `count()`, iteration, `getExpectedType()`. A wrong type is a `TypeError`; a broken rule is a `\TypedArray\RuleViolation` |
 | `Map` | String-keyed dictionary of one type. Array access, `count()`, iteration, `getArrayCopy()`, `validate()` |
 | `AnyOf`, `OneOf` | Composition wrappers. `static fromValue($value)`, `matchedVariants()` |
 

@@ -6,7 +6,7 @@ How the values you pass end up in the request. The SDK knows from the API's spec
 
 | Location | In the method | Example |
 | --- | --- | --- |
-| Path | An argument | `getById(7)` → `/users/7` |
+| Path | A scalar argument or a `PathParams` instance | `getById(7)` → `/users/7` |
 | Query string | The `$query` argument | `new Params\Query\Users\ById\Get(verbose: true)` → `?verbose=true` |
 | Header | The `$headers` argument | `new Headers\Items\Post(XTrace: 'abc')` → `X-Trace: abc` |
 | Cookie | The `$cookies` argument | `new Params\Cookie\Items\Get(theme: 'dark')` → `Cookie: theme=dark` |
@@ -34,11 +34,11 @@ Everything is percent-encoded for you. Lists and objects in the query, path or h
 | The API says | You pass | Sent as |
 | --- | --- | --- |
 | `application/json` | A model (or a list, map or scalar the API declares) | JSON |
-| `application/x-www-form-urlencoded` | A model | `a=1&b=2` |
+| `application/x-www-form-urlencoded` | A `FormBody` or the DTO named by the operation | `a=1&b=2` |
 | `multipart/form-data` | A model; files as `UploadedFileInterface` | Multipart |
 | `text/plain`, `application/octet-stream`, other raw media | A `string`, or any readable PSR-7 `StreamInterface` | The bytes as they are |
 
-A call only serializes the body, as it is: build it with care, because it is checked when you set a value (see [Validation](validation.md)) and not again when it is sent. When the API makes the body optional, simply call the method without it.
+The client serializes a body model using the fields you assigned. For a native input such as a root JSON list, the runtime applies the operation's body rules before dispatch. When the body is optional, call the method without it. [Validation](validation.md)
 
 ### Uploading a file
 

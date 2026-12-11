@@ -132,13 +132,13 @@ Requested explicitly, replacing the earlier decision not to validate them.
 - **Explicit, not implicit.** The token is exposed (`OAuth2Token::$idToken`) and validated only when asked: the SDK needs the access token, and an ID token needs your `nonce`, which only you know.
 - **Not done:** PS256 and EdDSA, encrypted ID tokens (JWE), `max_age`/`auth_time`/`acr` checks, logout tokens. Say so in the docs; use a JWT library for those.
 
-### D25. The call only serializes; an answer is trusted
+### D25. Constructed inputs serialize, and responses hydrate
 Supersedes what D19 and D20 said about validating on send and when reading an answer. Decided after measuring one call against the real Casafari contract: the validation of the answer's models, collections and the operation input was about 12–15 µs of the 21 µs by which a call was slower than OpenAPI Generator's.
-- **A request is serialized, not validated.** Parameters and body go on the wire as given (JSON, a form, multipart, raw bytes). Only what cannot be written at all fails (a missing path parameter, a value a format cannot express). `RequestParameters::validateParameters`, the body rules and `validateLevel('request')` are gone from the send path.
-- **An answer is read as the API sent it.** No rule, no required field, no model, collection, map, header or stream-item check. What still refuses a value is PHP itself (`TypeError` on a typed property) and an enum case that does not exist (`ValueError`); the runtime wraps them in `InvalidResponseException` with the raw response. A wrong answer is the API owner's to fix at the source. Unions still choose a branch, since they need it to build a model.
+- **Already-built models serialize directly.** Their checks stay with creation, assignment and explicit validation. Runtime 3.x checks rules attached to a present native body, where a constraint such as root `uniqueItems` belongs to the operation. [Validation](validation.md)
+- **Response body rules are explicit.** Hydration checks whether the body can be read into its PHP types and resolves enum cases and unions. Call `validateForResponse()` or `validateContents()` to check rules on a returned DTO or typed list. Response header rules apply when the header is read. [Responses](responses.md)
 - **What you put in is still checked, where you put it** (D19/D20 unchanged): a property you assign (hook), a model you build with `new Model($json)`, a collection or map you change, and `$model->validate()`. The hook skips its rules while an answer is being read.
 - **The price:** an answer with a missing required field or a value outside a rule is returned without complaint (the field is simply not set). Reading it throws `Error` for an uninitialized property. The tests that fixed the old behavior now fix this one.
-- **Not done here:** the query and path parameter classes of an operation still have no `set` hooks, so their ranges (a latitude of 91) are not checked at all now. The generator can emit hooks for them so they are checked when assigned.
+- **Parameter rules belong to parameter classes.** The current generator emits assignment hooks for supported rules on those fields. See [Operation metadata](operation-metadata.md#models).
 
 
 ### D26. Namespace `SDKGenerator\Runtime` (2.0.0)

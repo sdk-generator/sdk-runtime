@@ -7,7 +7,9 @@
 
 Everything the generator and this runtime do, on one page: **[Everything it can do](https://github.com/sdk-generator/sdk-generator/blob/main/docs/CAPABILITIES.md)**.
 
-A client holds its own transport and credentials, and nothing is shared between clients.
+An explicit client holds its own transport and credentials.
+
+> This guide covers the 3.x runtime and SDKs generated for it. For the published 2.1.0 API, see the [2.1.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v2.1.0/docs).
 
 ## Why use it
 
@@ -24,7 +26,9 @@ The December 11 replay compared the updated candidate with OpenAPI Generator 7.2
 
 OAuth2 tokens are fetched and renewed for you. Models use native typed properties, and retries, redirects, timeouts and proxies are configured in one `Configuration` object.
 
-For met.no, the candidate installed 2.85 MB and OpenAPI Generator installed 1.88 MB. Multiple SDKs in one project share the runtime. Compared with the published project SDKs, the candidate's warm Pokémon lookup took 24.7% less time and Casafari's types call was within the observed timing variation. PokeAPI list setup plus first call took 3.88 versus 4.08 ms in the integrated run and 4.09 versus 4.11 ms in the separate native control. [Benchmarks and trade-offs](docs/why.md) · [Integrated replay and raw data](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+For met.no, the candidate installed 2.85 MB and OpenAPI Generator installed 1.88 MB. Multiple SDKs in one project share the runtime. Compared with the published project SDKs, the candidate's warm Pokémon lookup took 24.7% less time and Casafari's types call was within the observed timing variation. [Benchmarks and trade-offs](docs/why.md) · [Integrated replay and raw data](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+
+A separate December 11 replay measured PokeAPI list client setup plus first call on the final performance candidate. In 324 paired blocks per mode with captured responses, it took **3.799 ms** versus **3.845 ms** on the published stack without OPcache, and **1.551 ms** versus **1.587 ms** with warmed OPcache file cache. [PokeAPI cold startup replay](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-pokeapi-list-cold/REPORT.md#final-repeat)
 
 On the small `accounts` and `orders` contracts in the earlier commercial run, client construction plus the first call took **1.30× and 1.37×** as long as OpenAPI Generator's, respectively, in both OPcache modes. [Small API startup](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11/REPORT.md#small-api-startup)
 
@@ -33,16 +37,18 @@ In the final Stripe replay, the warm call returning 50 customers took **8.8–9.
 ## In thirty seconds
 
 ```php
-use Acme\Accounts\{Configuration, Users};
-use Acme\Accounts\DTOs\NewUser;
+use PokeApiSDK\Client;
+use PokeApiSDK\Configuration;
+use PokeApiSDK\Params\Query\Api\V2\Pokemon\Get;
+use PokeApiSDK\Resources\Api\V2\Pokemon;
 
-Users::configure(new Configuration());   // an SDK generated from the API's specification
+$client = Client::connect(new Configuration());
+$pokemon = $client->resource(Pokemon::class);
 
-$new = new NewUser();
-$new->name = 'Ada';
-
-$user = Users::post($new);               // typed, validated model
-echo $user->id;
+$page = $pokemon->get(new Get(limit: 20));
+foreach ($page->results as $result) {
+    echo $result->name, PHP_EOL;
+}
 ```
 
 ## Documentation
@@ -61,7 +67,7 @@ echo $user->id;
 | Write or change a generator | [Operation metadata](docs/operation-metadata.md) |
 | Look up a class | [API reference](docs/api-reference.md) |
 | Know what may change between versions | [Public API and versioning](docs/PUBLIC_API.md) |
-| Upgrade from 1.x (namespace `Dmorenof\SdkRuntime`) | [Migrating](docs/MIGRATING.md) |
+| Upgrade an SDK or a hand-written client | [Migrating](docs/MIGRATING.md) |
 
 The full index, with a one-minute model of how the pieces fit, is [docs/README.md](docs/README.md). Notes on features as they were introduced in versions 0.4 to 0.31 are kept in [docs/archive](docs/archive/0.x-release-notes.md).
 

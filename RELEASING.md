@@ -10,6 +10,6 @@
 4. Wait for the publish workflow and main CI; verify that the tag points to the integrated commit and the stable Release exists.
 5. Verify a clean Composer installation and the appropriate consumer smoke. Update progress/release evidence; do not claim publication from green source checks alone.
 
-For coordinated changes, publish and clean-install the runtime first, then replace temporary runtime branch dependencies with its stable version in the generator and generated packages before publishing the generator. The two repositories have separate versions and releases.
+For coordinated changes, publish and clean-install typed-array first, followed by the runtime, the generator and the affected SDKs. Replace temporary dependencies with the released versions at each step. Each repository has its own release.
 
 A GitHub release does not establish Packagist registration or availability. Keep VCS repository entries where needed. Do not commit secrets or use production credentials for synthetic regression fixtures.
