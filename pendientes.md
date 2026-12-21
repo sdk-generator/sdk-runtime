@@ -23,7 +23,7 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 - [ ] OAuth2: `refreshUrl` distinto del `tokenUrl`.
 
 **Transporte**
-- [ ] Admitir Guzzle 8 (`^7.9 || ^8.0`): hoy `^7.9` obliga a quien ya usa Guzzle 8.x a bajar a 7.x (le pasó a la web de Tropical La Zona: de 8.3 a 7.17).
+- [ ] Admitir Guzzle 8: evaluar `guzzlehttp/guzzle:^7.19.1 || ^8.8.1` y `guzzlehttp/psr7:^2.13.8 || ^3.6.2`, con CI para ambas líneas antes de ampliar las restricciones. Hoy solo se admite Guzzle 7.x (a la web de Tropical La Zona le obligó a bajar de 8.3 a 7.17).
 - [ ] Persistencia general de cookies (no hay *cookie jar*) y cookies estructuradas, JSON, arrays y objetos.
 - [ ] Método HTTP `QUERY`.
 - [ ] Políticas completas para respuestas sin contenido (HEAD/205 y combinaciones restantes).

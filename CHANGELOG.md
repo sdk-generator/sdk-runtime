@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Require Guzzle `^7.19.1` to exclude [GHSA-jxpx-53gf-mvvw](https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw) and PSR-7 `^2.13.8`, the minimum required by that Guzzle release. Applications constrained to `guzzlehttp/psr7` 1.x or an older 2.x must update; the PSR interfaces and PHP requirement stay unchanged. See [transport dependencies](docs/transport.md#http-dependencies).
+
 ## [3.0.0] — 2026-12-11
 
 - Resolve path placeholders in required OAuth scopes before comparing them with a token's granted scopes. See [OAuth scope checks](docs/authentication.md#scopes).
