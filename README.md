@@ -61,6 +61,8 @@ The full index, with a one-minute model of how the pieces fit, is [docs/README.m
 
 From 1.0.0 the package follows Semantic Versioning. Since 2.0.0 the namespace is `SDKGenerator\Runtime` (1.x used `Dmorenof\SdkRuntime`); how to upgrade is in [docs/MIGRATING.md](docs/MIGRATING.md). What is stable, what is internal and what counts as a breaking change is defined in [docs/PUBLIC_API.md](docs/PUBLIC_API.md).
 
+The runtime uses Guzzle 7.19.1+ (7.x) and `guzzlehttp/psr7` 2.13.8+ (2.x). See [transport dependencies](docs/transport.md#http-dependencies) for updating existing installations.
+
 ## Development
 
 Use PHP 8.4+ and Composer 2:

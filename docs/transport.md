@@ -22,6 +22,19 @@ Any other PSR-18 client works (Symfony HttpClient, a mock for tests…). The run
 
 > Keep `http_errors` off if you build your own Guzzle client. The runtime reads status codes itself.
 
+### HTTP dependencies
+
+Guzzle 7.19.1 fixes [GHSA-jxpx-53gf-mvvw](https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw), which can affect HTTP requests from clients created during requests on CLI application servers such as RoadRunner. It requires `guzzlehttp/psr7` 2.13.8 or newer within 2.x. Both minimum versions are now declared by the runtime; the PSR-18 client and PSR-7 message interfaces still have the same requirements.
+
+For an existing application, including one using a generated SDK, update its locked dependencies and audit them:
+
+```sh
+composer update guzzlehttp/guzzle guzzlehttp/psr7 --with-all-dependencies
+composer audit
+```
+
+If resolution fails, check whether another dependency or the application requires an older incompatible version. Updating the HTTP libraries does not require regenerating a compatible SDK.
+
 ### Compression
 
 By default the client asks the server for compressed answers (`Accept-Encoding: gzip, deflate`) and decompresses them before the runtime reads them, so a large list travels in a fraction of the bytes. Turn it off with `$config->compression = false` (the client then asks for nothing, and an answer that arrives compressed anyway is still decoded).
