@@ -21,7 +21,7 @@ final class ResponseDecoder
             return null;
         }
         $media = null;
-        if (is_array($type)) {
+        if (is_array($type) && !isset($type['object'], $type['array'])) {
             $media = $reply->http->getHeaderLine('Content-Type');
             $key = ContentType::select($media, array_keys($type));
             $type = $type[$key];
@@ -45,6 +45,13 @@ final class ResponseDecoder
         }
 
         $data = $serializer::deserialize($reply->getBody());
+        if (is_array($type)) {
+            $type = match (true) {
+                is_array($data) => $type['array'],
+                $data instanceof \stdClass => $type['object'],
+                default => throw new \UnexpectedValueException('Expected an object or an array.'),
+            };
+        }
         if ($data instanceof \Generator && $type !== 'mixed') {
             return self::records($data, $type, $serializer === ServerSentEvents::class);
         }

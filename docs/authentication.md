@@ -24,7 +24,21 @@ return self::call(Methods::GET, '/me', [200 => User::class], requirements: [
 ]);
 ```
 
-The first alternative needs both schemes. The second accepts the key alone. The client selects an available combination before sending. Supply concrete scopes. The resource server decides access when granted scopes are unknown. An HTTP rejection does not trigger a fallback to another credential set.
+The first alternative needs both schemes. The second accepts the key alone. The client selects an available combination before sending. Scopes may contain path parameters. The resource server decides access when granted scopes are unknown. An HTTP rejection does not trigger a fallback to another credential set.
+
+For a project-specific permission, use the same wire name in the path and the scope. The operation prepares and validates the parameter once.
+
+```php
+return self::call(Methods::GET, '/{projectKey}/categories', [200 => Categories::class],
+    path: new \SDKRuntime\Request\UriParams(['projectKey' => $projectKey]),
+    requirements: [
+        ['oauth' => ['view_products:{projectKey}']],
+        ['oauth' => ['view_categories:{projectKey}']],
+    ],
+);
+```
+
+With a project key of `shop/eu`, the path contains `shop%2Feu` and the second alternative requires `view_categories:shop/eu`. The two alternatives remain independent. Identity values that the route does not supply must come from the integration. A missing variable remains literal and cannot match a concrete grant. Do not infer a customer identity from an order ID.
 
 Use `auth: []` for a public call. Avoid putting credentials in ordinary headers, query fields or cookies. Explicit values are part of the message. An injected transport receives the authenticated request.
 

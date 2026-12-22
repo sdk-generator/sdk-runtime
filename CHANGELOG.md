@@ -2,6 +2,8 @@
 
 ## Unreleased · 4.x
 
+- Expand path variables in OAuth2 scopes, preserving alternatives and the unescaped scope values.
+- Hydrate single-object or list responses and resolve nested, missing and boolean discriminator tags in DTOs and typed collections.
 - Use the `SDKRuntime` namespace, a shared connector per SDK and optional per-operation account and server selection.
 - Delegate HTTP, formats, managed authentication, streaming, redirects and retries to SDK Client.
 - Hydrate mutable DTOs and typed collections, apply wire names in both directions and check attributes before sending.

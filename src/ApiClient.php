@@ -52,7 +52,7 @@ trait ApiClient
             $connector = $connector->server($server);
         }
         if ($path !== null || str_contains($uri, '{')) {
-            $uri = UriParams::resolve($uri, $path);
+            $uri = UriParams::resolve($uri, $path, $requirements);
         }
 
         // A contract path such as /users is relative to the selected API base path.

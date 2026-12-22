@@ -5,8 +5,11 @@ namespace SDKRuntime\Tests;
 
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use SDKClient\Response;
+use SDKClient\Serializers\FormSerializer;
 use SDKRuntime\Attributes\{AdditionalProperties, Discriminator, Range, RequestOnly, Required, ResponseOnly, Schema, Wire};
 use SDKRuntime\Models\{DTO, ValidationException};
+use SDKRuntime\ResponseDecoder;
 use TypedArray\{IntegerArray, TypedCollection, TypedMap};
 
 final class CustomerRef extends DTO
@@ -23,6 +26,37 @@ final class CustomerRefs extends TypedCollection
 final class CustomerMap extends TypedMap
 {
     protected CustomerRef $type;
+}
+
+final class ActiveCustomer extends DTO
+{
+    public string $id;
+}
+
+final class DeletedCustomer extends DTO
+{
+    public string $id;
+    public true $deleted;
+}
+
+final class CustomerReference extends DTO
+{
+    #[Discriminator('deleted', ['true' => DeletedCustomer::class], whenMissing: ActiveCustomer::class)]
+    public string|ActiveCustomer|DeletedCustomer|null $customer;
+}
+
+final class CustomerList extends TypedCollection
+{
+    #[Discriminator('object', [
+        'customer' => new Discriminator('deleted', ['true' => DeletedCustomer::class], whenMissing: ActiveCustomer::class),
+        'reference' => CustomerRef::class,
+    ])]
+    protected ActiveCustomer|DeletedCustomer|CustomerRef $type;
+}
+
+enum Clear: string
+{
+    case Value = '';
 }
 
 #[Schema('{"required":["active-ids"],"properties":{"active-ids":{"uniqueItems":true},"id":false}}')]
@@ -74,6 +108,74 @@ final class ModelContractTest extends TestCase
         self::assertNull($template::hydrate((object) ['customer' => null])->customer);
         $this->expectException(\TypeError::class);
         $template::hydrate((object) ['customer' => 123]);
+    }
+
+    public function testExpandableCustomerWithAnOptionalBooleanTag(): void
+    {
+        $active = (object) ['customer' => (object) ['id' => 'cus_1']];
+        $deleted = (object) ['customer' => (object) ['id' => 'cus_2', 'deleted' => true]];
+        self::assertInstanceOf(ActiveCustomer::class, CustomerReference::hydrate($active)->customer);
+        $charge = CustomerReference::hydrate($deleted);
+        self::assertInstanceOf(DeletedCustomer::class, $charge->customer);
+        self::assertEquals($deleted, $charge->payload());
+        self::assertSame('cus_3', CustomerReference::hydrate((object) ['customer' => 'cus_3'])->customer);
+        self::assertNull(CustomerReference::hydrate((object) ['customer' => null])->customer);
+    }
+
+    public function testRootAndNestedCollectionsShareTheItemSelectorUnlessOverridden(): void
+    {
+        $json = '[{"object":"customer","id":"a"},{"object":"customer","id":"b","deleted":true},{"object":"reference","customer-id":"c"}]';
+        $response = new Response(new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], $json));
+        $items = ResponseDecoder::decode($response, CustomerList::class);
+        self::assertInstanceOf(ActiveCustomer::class, $items[0]);
+        self::assertInstanceOf(DeletedCustomer::class, $items[1]);
+        self::assertInstanceOf(CustomerRef::class, $items[2]);
+        self::assertSame('c', $items[2]->id);
+
+        $template = new class extends DTO {
+            public CustomerList $all;
+            #[Discriminator('kind', ['active' => ActiveCustomer::class])]
+            public CustomerList $selected;
+        };
+        $nested = $template::hydrate((object) [
+            'all' => json_decode($json),
+            'selected' => [(object) ['kind' => 'active', 'id' => 'd']],
+        ]);
+        self::assertEquals($items, $nested->all);
+        self::assertSame('d', $nested->selected[0]->id);
+    }
+
+    #[TestWith([null])]
+    #[TestWith([false])]
+    #[TestWith([1])]
+    #[TestWith(['unknown'])]
+    #[TestWith([[]])]
+    public function testPresentInvalidTagNeverSelectsTheMissingBranch(mixed $tag): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        CustomerReference::hydrate((object) ['customer' => (object) ['deleted' => $tag]]);
+    }
+
+    public function testBooleanTagsKeepTheirNativeType(): void
+    {
+        $choice = new Discriminator('deleted', ['false' => ActiveCustomer::class]);
+        self::assertSame(ActiveCustomer::class, $choice->resolve((object) ['deleted' => false]));
+        $this->expectException(\TypeError::class);
+        CustomerReference::hydrate((object) ['customer' => (object) ['deleted' => 'true']]);
+    }
+
+    public function testAnSdkCanClearAMapWithAnEmptyBackedEnum(): void
+    {
+        $body = new class extends DTO {
+            public TypedMap|Clear $metadata;
+        };
+        self::assertSame('', FormSerializer::serialize($body->payload()));
+        $body->metadata = new class(['key' => 'value']) extends TypedMap {
+            protected string $type;
+        };
+        self::assertSame('metadata%5Bkey%5D=value', FormSerializer::serialize($body->payload()));
+        $body->metadata = Clear::Value;
+        self::assertSame('metadata=', FormSerializer::serialize($body->payload()));
     }
 
     public function testAdditionalKeysAreOptInTypedAndCannotShadowDeclaredWireNames(): void

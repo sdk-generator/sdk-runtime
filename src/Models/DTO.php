@@ -164,12 +164,18 @@ class DTO extends Model
      */
     private static function readCollection(string $type, iterable|stdClass $values, ?Discriminator $resolver, ?string $wrapper = null): TypedArray
     {
-        /** @var array<class-string<TypedArray>, string|null> $types */
+        /** @var array<class-string<TypedArray>, string|Discriminator|null> $types */
         static $types = [];
         if (!\array_key_exists($type, $types)) {
-            $types[$type] = \property_exists($type, 'type') ? self::typeOf(new ReflectionProperty($type, 'type')) : null;
+            $property = \property_exists($type, 'type') ? new ReflectionProperty($type, 'type') : null;
+            $tag = $property?->getAttributes(Discriminator::class)[0] ?? null;
+            $types[$type] = $tag?->newInstance() ?? ($property ? self::typeOf($property) : null);
         }
         $itemType = $types[$type];
+        if ($itemType instanceof Discriminator) {
+            $resolver ??= $itemType;
+            $itemType = null;
+        }
         $itemClass = self::objectType($itemType);
         $structured = $values instanceof SimpleXMLElement;
         if (!$structured) {

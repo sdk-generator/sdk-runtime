@@ -20,6 +20,11 @@ final class DocumentItem extends DTO
     public string $name;
 }
 
+final class DocumentList extends \TypedArray\TypedCollection
+{
+    protected DocumentItem $type;
+}
+
 enum Direction: string
 {
     case North = 'N';
@@ -49,6 +54,21 @@ final class RepresentationTest extends TestCase
     public function testNativeResultsWithoutAContentType(string $type, string $json, mixed $expected): void
     {
         self::assertSame($expected, self::call(Methods::GET, '/', [200 => $type], connector: $this->reply($json, null)));
+    }
+
+    public function testOneOrManyUsesTheShapeOfTheDecodedResponse(): void
+    {
+        $types = [200 => ['object' => DocumentItem::class, 'array' => DocumentList::class]];
+        $item = '{"full-name":"Ana"}';
+        $single = self::call(Methods::GET, '/1', $types, connector: $this->reply($item));
+        self::assertInstanceOf(DocumentItem::class, $single);
+        $many = self::call(Methods::GET, '/1,2', $types, connector: $this->reply("[$item,$item]"));
+        self::assertInstanceOf(DocumentList::class, $many);
+        self::assertEquals($single, $many[1]);
+        self::assertCount(0, self::call(Methods::GET, '/', $types, connector: $this->reply('[]')));
+
+        $this->expectException(ApiException::class);
+        self::call(Methods::GET, '/', $types, connector: $this->reply('false'));
     }
 
     public function testWrongResultTypeRetainsTheHttpResponse(): void

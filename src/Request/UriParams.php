@@ -23,18 +23,15 @@ class UriParams extends Parameters
             : rawurlencode(FormSerializer::text($value));
     }
 
-    public static function resolve(string $uri, ?self $params = null): string
+    /** @param list<array<string, list<string>>>|null $requirements Operation-local scopes using the same wire names as the URI. */
+    public static function resolve(string $uri, ?self $params = null, ?array &$requirements = null): string
     {
-        $resolved = $params?->updateUri($uri) ?? $uri;
+        /** @var array<string, string> $values Encoded substitutions emitted by write(). */
+        $values = $params?->prepare($params->fields()) ?? [];
+        $resolved = $values ? strtr($uri, $values) : $uri;
         if (str_contains($resolved, '{')) {
             throw new \InvalidArgumentException('Unresolved URI parameter.');
         }
-        return $resolved;
-    }
-
-    public function updateUri(string $uri): string
-    {
-        $resolved = strtr($uri, $this->prepare($this->fields()));
         if (str_starts_with($resolved, '//') && !str_starts_with($uri, '//')) {
             throw new \InvalidArgumentException('A path parameter cannot introduce a URI authority.');
         }
@@ -48,7 +45,22 @@ class UriParams extends Parameters
                 }
             }
         }
+        if ($requirements && $values) {
+            // Expand only the scope values. Literal percent escapes in the scope must survive.
+            $raw = null;
+            array_walk_recursive($requirements, static function (string &$scope) use ($values, &$raw): void {
+                if (str_contains($scope, '{')) {
+                    $raw ??= array_map(rawurldecode(...), $values);
+                    $scope = strtr($scope, $raw);
+                }
+            });
+        }
         return $resolved;
+    }
+
+    public function updateUri(string $uri): string
+    {
+        return self::resolve($uri, $this);
     }
 
     public function getUriParam(string $key): mixed

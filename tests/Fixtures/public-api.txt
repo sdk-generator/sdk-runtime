@@ -14,8 +14,9 @@ final class SDKRuntime\ApiException extends UnexpectedValueException implements 
 final readonly class SDKRuntime\Attributes\AdditionalProperties implements SDKRuntime\Attributes\Rule
 
 final readonly class SDKRuntime\Attributes\Discriminator implements SDKRuntime\Attributes\Rule
-    method public __construct(string $field, array $mapping)
+    method public __construct(string $field, array $mapping, ?string $whenMissing = NULL)
     method public resolve(stdClass|SimpleXMLElement $data): string
+    property public readonly ?string $whenMissing
     property public readonly array $mapping
     property public readonly string $field
 
@@ -113,5 +114,5 @@ class SDKRuntime\Request\UriParams extends SDKRuntime\Request\Parameters
     const protected array CSV = []
     method public __construct(array $uriParams = [])
     method public getUriParam(string $key): mixed
-    method public static resolve(string $uri, ?self $params = NULL): string
+    method public static resolve(string $uri, ?self $params = NULL, ?array &$requirements = NULL): string
     method public updateUri(string $uri): string

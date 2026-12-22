@@ -8,7 +8,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use SDKClient\{ContentType, Methods};
-use SDKClient\Authentication\ApiKey;
+use SDKClient\Authentication\{ApiKey, Bearer, Security};
+use SDKClient\Authentication\OAuth2\ScopeAwareTokenProvider;
 use SDKClient\Transport\Transport;
 use SDKRuntime\{ApiClient, Connector};
 use SDKRuntime\Attributes\{Range, Required, Wire};
@@ -185,6 +186,37 @@ final class ParametersTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         (new UriParams(['id' => $id]))->updateUri($path);
+    }
+
+    public function testScopesUseRawPathValuesAndTheOriginalRequirementsAreReusable(): void
+    {
+        $tokens = new class implements ScopeAwareTokenProvider {
+            public function accessToken(): string { return 'sample'; }
+            public function grantedScopes(): array { return ['read:shop/eu:west%2F', 'fixed%20scope']; }
+            public function invalidate(?string $rejected = null): bool { return false; }
+        };
+        $transport = $this->createMock(Transport::class);
+        $transport->expects(self::once())->method('send')->willReturnCallback(static function (RequestInterface $request): Response {
+            self::assertSame('/shop%2Feu/in-store/key=west%252F', $request->getUri()->getPath());
+            self::assertSame('Bearer sample', $request->getHeaderLine('Authorization'));
+            return new Response(204);
+        });
+        $connector = new Connector('https://api.example.test', transport: $transport,
+            security: new Security(['oauth' => new Bearer($tokens)]));
+        $path = new class(['projectKey' => 'shop/eu', 'storeKey' => 'west%2F']) extends UriParams {
+            #[Wire('projectKey')] public string $project;
+            public string $storeKey;
+        };
+        $requirements = [
+            ['oauth' => ['write:{projectKey}']],
+            ['oauth' => ['read:{projectKey}:{storeKey}', 'fixed%20scope']],
+        ];
+        $call = static fn () => self::call(Methods::GET, '/{projectKey}/in-store/key={storeKey}', [204 => null],
+            path: $path, connector: $connector, requirements: $requirements);
+        $call();
+        $path->project = 'other';
+        $this->expectException(\InvalidArgumentException::class);
+        $call();
     }
 
     public function testResolveUsesTheSameParametersForServerAndPathTemplates(): void

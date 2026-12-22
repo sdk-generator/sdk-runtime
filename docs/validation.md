@@ -31,3 +31,20 @@ The outgoing object contains `contact-email` and `minutes`. A server-supplied pa
 An uninitialized property is absent. Use `#[NullableField]` with a nullable PHP type for an explicit JSON null. Add `#[Required]` to require its presence. To keep undeclared JSON keys, use one `#[AdditionalProperties]` property typed as a concrete `TypedMap`. Extra keys cannot overwrite declared wire names.
 
 For a cross-field constraint, apply a class-level JSON Schema. To require distinct tags in a list, use `#[Schema('{"properties":{"tags":{"uniqueItems":true}}}')]`. The schema sees the final wire names. See the [attribute reference](PUBLIC_API.md#attributes).
+
+## Tagged objects in a collection
+
+When the same resource may appear as an active or deleted record, a missing tag can select a branch explicitly. Put the selector on the collection's element type to use it for both root and nested lists.
+
+```php
+use SDKRuntime\Attributes\Discriminator;
+use TypedArray\TypedCollection;
+
+final class Customers extends TypedCollection
+{
+    #[Discriminator('deleted', ['true' => DeletedCustomer::class], whenMissing: Customer::class)]
+    protected Customer|DeletedCustomer $type;
+}
+```
+
+Declare `public true $deleted` on DeletedCustomer. Boolean tags use the keys `'true'` and `'false'`. An explicit null or an unknown value never takes the missing branch. A mapping entry may itself be a Discriminator to select first by resource kind and then by deletion state. A selector on a DTO property takes precedence over the collection's default.

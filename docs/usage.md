@@ -71,7 +71,7 @@ final class Users extends \TypedArray\TypedCollection
 $users = self::call(\SDKClient\Methods::GET, '/users', [200 => Users::class]);
 ```
 
-`TypedCollection` emits a list. `TypedMap` emits an object even for an empty map or numeric keys. `TypedArray` keeps PHP's usual JSON shape. A query or URL-encoded form uses repeated names for scalar lists and bracketed keys for maps. XML support uses SimpleXML. Ambiguous wrappers, duplicate map keys and unsupported XML structures can raise an exception.
+`TypedCollection` emits a list. `TypedMap` emits an object even for an empty map or numeric keys. `TypedArray` keeps PHP's usual JSON shape. A query or URL-encoded form uses repeated names for scalar lists and bracketed keys for maps. Use a numeric-keyed `TypedMap` when the contract requires indexed fields such as `expand[0]` and `expand[1]`. See [tagged collections](validation.md#tagged-objects-in-a-collection) and [response formats](FORMATS.md). XML support uses SimpleXML. Ambiguous wrappers, duplicate map keys and unsupported XML structures can raise an exception.
 
 ## Request parameters
 
