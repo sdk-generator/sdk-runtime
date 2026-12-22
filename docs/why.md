@@ -1,49 +1,25 @@
-# Why use sdk-runtime
+# One runtime for independent integrations
 
-The hand-written Redsys SDK signs payment requests and verifies the gateway’s replies. It relies on sdk-runtime to send those requests and hydrate the JSON reply into a Redsys envelope DTO. The payment SDK can focus its tests on payment behavior, and the runtime tests the shared request and response handling. A fix to that shared code can reach several SDKs through a compatible Composer update. [Write a client by hand](writing-an-sdk-by-hand.md) · [Redsys SDK](https://github.com/sdk-generator/redsys-sdk)
-
-## Configure each integration
-
-The setup is the same when you add another API or connect the same SDK to another account. Give the client its own server, credentials, timeouts, and retry policy. Here is a Mollie client with a five-second timeout and up to two attempts for requests eligible for retry.
+A checkout may read inventory, charge a card and arrange delivery. Each service has its own credentials, response types and failure modes. A team using SDK Runtime learns one way to express all three operations. Each SDK supplies its own resource classes and a separate connector.
 
 ```php
-use MollieSDK\Client;
-use SDKGenerator\Runtime\Configuration;
-use SDKGenerator\Runtime\Security\SecurityCredentials;
-use SDKGenerator\Runtime\Transport\RetryPolicy;
-
-$configuration = new Configuration();
-$configuration->baseUrl = 'https://api.mollie.com/v2';
-$configuration->securityCredentials = new SecurityCredentials([
-    'bearerAuth' => $mollieApiKey,
-]);
-$configuration->timeout = 5;
-$configuration->retryPolicy = new RetryPolicy(maxAttempts: 2);
-
-$mollie = Client::connect($configuration);
+InventorySDK::connect(new Connector('https://stock.example.com'));
+BillingSDK::connect(new Connector('https://payments.example.com', auth: [new Bearer($token)]));
 ```
 
-Create a separate configuration for each connection to keep its settings independent. The same setup works for an internal service with an API key, a public API with OAuth2, or a client that uploads files and reads a stream. [Two clients in one application](../README.md#one-runtime-to-call-them-all) · [Authentication](authentication.md) · [Transport and servers](transport.md) · [Responses and streams](responses.md)
+The two SDK bases each use the `ApiClient` trait. Changing billing credentials leaves inventory alone. A sandbox request can supply a connector for that call while a worker continues using the production default. See [connections and accounts](usage.md#connections-and-accounts).
 
-## Why use DTOs
+## Why a DTO helps
 
-A method such as `create(Order $order): Receipt` tells you what to pass and what you get back. Declared properties give your editor names and types for completion and help you catch mistakes before a call. In the hand-written SDK example, `Receipt` exposes the JSON field `receipt-id` as `receiptId`, a PHP `string`.
+A property such as `$order->customer->email` gives the IDE a declared type and gives the reader a name to follow. A wire alias such as `customer-email` belongs beside the property. The caller can edit a nested field directly. When an operation prepares that object for sending, the runtime applies the wire names and checks the final values, including changes made after hydration.
 
-```php
-$receipt = $client->create($order);
-$receipt->validateForResponse();
-echo $receipt->receiptId;
-```
+PHP checks native property types. [Attributes](validation.md) describe additional requirements. DTOs can retain just the fields the integration uses, or preserve unknown keys in a typed map. Object size depends on the fields and collection shape. For a large feed, processing one record at a time can avoid retaining the whole list.
 
-`Model` provides typed fields and validation. `DTO` builds on it to hydrate objects from JSON and serialize them back to JSON. Field rules apply as you build input models. Reading a response checks declared PHP types and enum cases. Call `validateForResponse()` when you also need to check required fields and schema rules for the whole DTO.
+## What the integrations share
 
-The application can use the DTO as its working representation across layers. That saves a separate mapping step and can avoid keeping a second copy of the response data in memory. The memory footprint depends on the payload and on which objects the application retains. [Hand-written model example](writing-an-sdk-by-hand.md#2-the-models) · [Validation](validation.md)
+Composer installs one compatible copy of each common library in the application. SDK Client implements HTTP and formats, Typed Array handles collection types and SDK Runtime maps each operation to PHP values. The same arrangement works for a [hand-written integration](writing-an-sdk-by-hand.md). Generation is optional.
 
-## Where the savings come from
-
-- **One installed runtime.** When SDKs in the same application require a compatible version, Composer installs the shared package once. Adding an SDK adds its API-specific code while reusing the HTTP, authentication, and validation code already installed.
-- **Less repeated work per call.** Within a PHP execution, the runtime prepares operation metadata once per resource class, HTTP method, and path. In a separate Casafari test, replacing a PHP callback per element with a loop over the same 220 strings lowered median warm elapsed time from 117.2 to 107.7 µs. That experiment changed the scalar-list check in the runtime and kept the SDK and response fixed. [Casafari experiment](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#casafari)
-- **Incremental processing for large responses.** Streaming operations can yield JSON lines or server-sent events one at a time. With a streaming transport, an application that processes and discards each item can keep less data in memory. [Streaming responses](responses.md#streaming)
+> The measurements below are historical results from the linked SDK builds. They do not measure the 4.x development branch or isolate the cost of a DTO.
 
 ## CPU, memory, and installed size
 

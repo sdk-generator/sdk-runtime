@@ -26,7 +26,8 @@ jobs:
           fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
+          extensions: curl, dom, mbstring, simplexml, xml, xmlwriter, zlib
           tools: composer:v2
           coverage: none
       - name: Validate requested release
@@ -51,6 +52,7 @@ jobs:
             echo "Refusing to release code without PHPUnit behavior tests." >&2
             exit 1
           fi
+          php ci/verify-published.php --preflight
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Verify immutable tag
         id: probe
@@ -73,7 +75,6 @@ jobs:
       - name: Validate Composer and dependencies
         if: steps.probe.outputs.new == 'true'
         run: |
-          php -l ci/verify-published.php
           composer validate --strict --no-check-lock
           composer install --no-interaction --prefer-dist --no-progress
       - name: Check PHP and run tests

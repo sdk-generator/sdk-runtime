@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="vendor/autoload.php">
+<phpunit bootstrap="vendor/autoload.php" cacheResult="false"
+         failOnEmptyTestSuite="true" failOnWarning="true" failOnDeprecation="true">
     <testsuites>
         <testsuite name="PackageTests">
             <directory>./tests</directory>

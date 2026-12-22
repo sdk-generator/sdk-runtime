@@ -1,480 +1,117 @@
-class SDKGenerator\Runtime\AnyOf implements JsonSerializable
-    const protected BRANCH_SCHEMAS
-    const protected DISCRIMINATOR_MAPPING
-    const protected DISCRIMINATOR_PROPERTY
-    const protected FALLBACK
-    const protected MAP
-    const protected SCHEMA_DEFINITIONS
-    const protected SELECTOR
-    const protected TYPES
-    method protected final __construct(mixed $original, array $matches)
-    method public jsonSerialize(): mixed
-    method public matchedVariants(): array
-    method public static fromValue(mixed $value): static
+trait SDKRuntime\ApiClient
+    method protected static call(SDKClient\Methods $method, string $uri, array $responses, SDKRuntime\Models\DTO|TypedArray\TypedArray|stdClass|Psr\Http\Message\StreamInterface|array|string|int|float|bool|null $body = NULL, ?string $contentType = NULL, ?SDKRuntime\Request\Headers $headers = NULL, ?SDKRuntime\Request\QueryParams $query = NULL, ?SDKRuntime\Request\UriParams $path = NULL, ?SDKRuntime\Request\Cookies $cookies = NULL, ?array $auth = NULL, ?SDKRuntime\Connector $connector = NULL, bool $stream = false, ?Closure $onResponse = NULL, string|int|null $server = NULL, ?array $requirements = NULL): mixed
+    method public static connect(SDKRuntime\Connector $connector): void
+    property protected static SDKRuntime\Connector $connector
 
-abstract class SDKGenerator\Runtime\ApiClient
-    const protected SECURITY_SCHEMES
-    const protected SERVERS
-    method protected executeInputs(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\PathParams|array $path = array ( ), mixed $body = SDKGenerator\Runtime\Omitted::Value, ?SDKGenerator\Runtime\QueryParams $query = NULL, ?SDKGenerator\Runtime\Headers $headers = NULL, ?SDKGenerator\Runtime\CookieParams $cookies = NULL): mixed
-    method protected executeOperation(SDKGenerator\Runtime\Operation|array $operation, SDKGenerator\Runtime\RequestInput $input = \SDKGenerator\Runtime\RequestInput::__set_state(array( 'bodyPresent' => false, 'path' => array ( ), 'query' => array ( ), 'headers' => array ( ), 'body' => NULL, 'cookies' => NULL, ))): mixed
-    method protected static operation(array $spec): SDKGenerator\Runtime\Operation
-    method public final __construct(SDKGenerator\Runtime\Configuration $configuration)
-    method public lastResponse(): ?SDKGenerator\Runtime\Transport\ResponseInfo
-    method public resource(string $type): self
-    method public static connect(SDKGenerator\Runtime\Configuration|string $configuration): static
-    method public static openIdDiscovery(string $scheme, SDKGenerator\Runtime\Security\DiscoveryOptions $options = \SDKGenerator\Runtime\Security\DiscoveryOptions::__set_state(array( 'http' => NULL, 'ttl' => 3600, 'clock' => NULL, ))): SDKGenerator\Runtime\Security\OpenIdDiscovery
-    method public static serverUrl(string|int $server = 0, array $variables = array ( )): string
-    property protected SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials
-    property protected SDKGenerator\Runtime\Transport\TransportInterface $transport
+final class SDKRuntime\ApiException extends UnexpectedValueException implements JsonSerializable
+    method public __construct(string $message, Psr\Http\Message\ResponseInterface $response, mixed $error = NULL, ?Throwable $previous = NULL)
+    method public __debugInfo(): array
+    method public jsonSerialize(): array
+    method public logContext(): array
+    property public readonly Psr\Http\Message\ResponseInterface $response
+    property public readonly mixed $error
 
-class SDKGenerator\Runtime\ApiException extends RuntimeException
-    method public __construct(SDKGenerator\Runtime\Transport\HttpResponse $response, string $operation, mixed $payload = NULL, ?Throwable $previous = NULL)
-    method public isInsufficientScope(): bool
-    method public missingScopes(): array
-    property public readonly ?SDKGenerator\Runtime\DTO $error
-    property public readonly SDKGenerator\Runtime\Transport\HttpResponse $response
-    property public readonly mixed $payload
+final readonly class SDKRuntime\Attributes\AdditionalProperties implements SDKRuntime\Attributes\Rule
 
-final class SDKGenerator\Runtime\Clear implements BackedEnum, UnitEnum
-    const public Value
-    method public static cases(): array
-    method public static from(string|int $value): static
-    method public static tryFrom(string|int $value): ?static
-    property public readonly string $name
+final readonly class SDKRuntime\Attributes\Discriminator implements SDKRuntime\Attributes\Rule
+    method public __construct(string $field, array $mapping)
+    method public resolve(stdClass|SimpleXMLElement $data): string
+    property public readonly array $mapping
+    property public readonly string $field
+
+final readonly class SDKRuntime\Attributes\Format implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+    method public __construct(SDKRuntime\Models\Formats|string $format)
+    method public validate(mixed $value): ?string
+
+final readonly class SDKRuntime\Attributes\Items implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+    method public __construct(int $min = 0, int $max = PHP_INT_MAX)
+    method public validate(mixed $value): ?string
+
+final readonly class SDKRuntime\Attributes\Length implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+    method public __construct(int $min = 0, int $max = PHP_INT_MAX)
+    method public validate(mixed $value): ?string
+
+final readonly class SDKRuntime\Attributes\NullableField implements SDKRuntime\Attributes\Rule
+
+final readonly class SDKRuntime\Attributes\Pattern implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+    method public __construct(string $value)
+    method public validate(mixed $value): ?string
+
+final readonly class SDKRuntime\Attributes\Range implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+    method public __construct(int|float $min = -INF, int|float $max = INF, int|float|null $multipleOf = NULL)
+    method public validate(mixed $value): ?string
+
+final readonly class SDKRuntime\Attributes\RequestOnly implements SDKRuntime\Attributes\Rule
+
+final readonly class SDKRuntime\Attributes\Required implements SDKRuntime\Attributes\Rule
+
+final readonly class SDKRuntime\Attributes\ResponseOnly implements SDKRuntime\Attributes\Rule
+
+interface SDKRuntime\Attributes\Rule
+
+final readonly class SDKRuntime\Attributes\Schema implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+    method public __construct(string $json)
+    method public validate(mixed $value): ?string
+
+interface SDKRuntime\Attributes\Validator extends SDKRuntime\Attributes\Rule
+    method public validate(mixed $value): ?string
+
+final readonly class SDKRuntime\Attributes\Wire implements SDKRuntime\Attributes\Rule
+    method public __construct(string $value)
     property public readonly string $value
 
-class SDKGenerator\Runtime\Configuration
-    property public ?Psr\Http\Client\ClientInterface $httpClient
-    property public ?SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials
-    property public ?SDKGenerator\Runtime\Transport\RedirectPolicy $redirectPolicy
-    property public ?SDKGenerator\Runtime\Transport\RetryPolicy $retryPolicy
-    property public ?SDKGenerator\Runtime\Transport\TransportInterface $transport
-    property public array $headers
-    property public array $middleware
-    property public array $serverOverrides
-    property public array $serverVariables
-    property public bool $compression
-    property public float $connectTimeout
-    property public float $timeout
-    property public string $baseUrl
-    property public string|int|null $server
-
-abstract class SDKGenerator\Runtime\CookieParams extends SDKGenerator\Runtime\Param implements Stringable
-    const protected CONTENT
-    method public __toString(): string
-
-class SDKGenerator\Runtime\DTO extends SDKGenerator\Runtime\Model implements JsonSerializable, Stringable
-    const protected ADDITIONAL_PROPERTIES_VALIDATION
-    const protected MODEL_VALIDATION
-    const protected READ_ONLY_FIELDS
-    const protected WRITE_ONLY_FIELDS
-    method protected assignMember(string $name, mixed $value): void
-    method protected checkModelRules(array $fields, string $mode): void
-    method protected fieldsNotIn(string $mode): array
-    method protected validateConstructionInput(object $json): void
-    method protected validateWithMode(string $mode): void
-    method public __construct(?object $json = NULL)
-    method public __toString(): string
-    method public additionalProperties(): array
-    method public getAdditionalProperty(string $name): mixed
-    method public jsonSerialize(): object
-    method public jsonSerializeForRequest(): object
-    method public jsonSerializeForResponse(): object
-    method public setAdditionalProperty(string $name, mixed $value): void
-    method public static fromValue(object $json): static
-    method public toJsonForRequest(): string
-    method public validateForRequest(): void
-    method public validateForResponse(): void
-
-abstract class SDKGenerator\Runtime\FormBody extends SDKGenerator\Runtime\Model implements Stringable
-    const protected READ_ONLY_FIELDS
-    const protected SERIALIZATION
-    method protected fieldsNotIn(string $mode): array
-    method public __construct(mixed ...$fields)
-    method public __toString(): string
-
-abstract class SDKGenerator\Runtime\Headers extends SDKGenerator\Runtime\Param implements Stringable
-    const protected CONTENT
-    const protected SERIALIZATION
-    method public __toString(): string
-    method public toArray(): array
-
-final class SDKGenerator\Runtime\InvalidResponseException extends UnexpectedValueException
-    method public __construct(SDKGenerator\Runtime\Transport\HttpResponse $response, string $operation, Throwable $cause)
-    property public readonly SDKGenerator\Runtime\Transport\HttpResponse $response
-
-class SDKGenerator\Runtime\Map implements ArrayAccess, Countable, IteratorAggregate, JsonSerializable, Traversable
-    const protected MAP_VALIDATION
-    const protected VALUE_NULLABLE
-    const protected VALUE_TYPE
-    const protected VALUE_VALIDATION
-    method public __construct(object|array $values = array ( ))
-    method public count(): int
-    method public getArrayCopy(): array
-    method public getIterator(): Traversable
-    method public jsonSerialize(): object
-    method public offsetExists(mixed $offset): bool
-    method public offsetGet(mixed $offset): mixed
-    method public offsetSet(mixed $offset, mixed $value): void
-    method public offsetUnset(mixed $offset): void
-    method public validate(): void
-    method public validateForRequest(): void
-    method public validateForResponse(): void
-
-abstract class SDKGenerator\Runtime\Model
-    const protected REQUIRED_FIELDS
-    const protected VALIDATION
-    method protected checkModelRules(array $fields, string $mode): void
-    method protected fields(): array
-    method protected fieldsNotIn(string $mode): array
-    method protected final assigning(string $field, mixed $value): void
-    method protected isParameter(string $field): bool
-    method protected validateWithMode(string $mode): void
-    method public validate(): void
-
-final class SDKGenerator\Runtime\Omitted implements UnitEnum
-    const public Value
-    method public static cases(): array
-    property public readonly string $name
-
-class SDKGenerator\Runtime\OneOf extends SDKGenerator\Runtime\AnyOf
-    method protected static assertMatchCount(int $count): void
-
-final readonly class SDKGenerator\Runtime\Operation
-    const public DEFAULTS
-    const public STREAMING_ENCODINGS
-    method public errorResponseFor(int $status, ?string $contentType = NULL): ?array
-    method public responseHeadersFor(int $status): array
-    method public responseTypeFor(int $status, ?string $contentType = NULL): ?array
-    method public static fromArray(array $spec): self
-    method public streamsResponse(): bool
-    method public succeeded(int $status): bool
-    property public readonly ?array $requestBody
-    property public readonly ?string $responseType
-    property public readonly ?string $serverUrl
-    property public readonly array $bodyParts
-    property public readonly array $bodySerialization
-    property public readonly array $errorResponses
-    property public readonly array $headerSerialization
-    property public readonly array $parameterContent
-    property public readonly array $pathAllowReserved
-    property public readonly array $pathSerialization
-    property public readonly array $queryAllowReserved
-    property public readonly array $querySerialization
-    property public readonly array $responseHeaders
-    property public readonly array $responseTypes
-    property public readonly array $responseValidation
-    property public readonly array $security
-    property public readonly array $servers
-    property public readonly array $success
-    property public readonly array $validation
-    property public readonly bool $noContentAllowed
-    property public readonly bool $schemaNullable
-    property public readonly string $label
-    property public readonly string $method
-    property public readonly string $path
-    property public readonly string $requestMediaType
-    property public readonly string $responseEncoding
-    property public readonly string $responseMediaType
-
-abstract class SDKGenerator\Runtime\Param extends SDKGenerator\Runtime\Model
-    const protected USES_WIRE_ATTRIBUTES
-    method protected isParameter(string $field): bool
-    method public toArray(): array
-
-abstract class SDKGenerator\Runtime\PathParams extends SDKGenerator\Runtime\Param
-
-abstract class SDKGenerator\Runtime\QueryParams extends SDKGenerator\Runtime\Param implements Stringable
-    const protected ALLOW_RESERVED
-    const protected CONTENT
-    const protected SERIALIZATION
-    method public __toString(): string
-    method public toQueryString(array $overrides = array ( )): string
-
-class SDKGenerator\Runtime\Request extends SDKGenerator\Runtime\DTO
-    method public jsonSerialize(): object
-    method public validate(): void
-
-final readonly class SDKGenerator\Runtime\RequestInput
-    method public __construct(array $path = array ( ), SDKGenerator\Runtime\QueryParams|array $query = array ( ), SDKGenerator\Runtime\Headers|array $headers = array ( ), mixed $body = NULL, ?bool $bodyPresent = NULL, ?SDKGenerator\Runtime\CookieParams $cookies = NULL)
-    property public readonly ?SDKGenerator\Runtime\CookieParams $cookies
-    property public readonly SDKGenerator\Runtime\Headers|array $headers
-    property public readonly SDKGenerator\Runtime\QueryParams|array $query
-    property public readonly array $path
-    property public readonly bool $bodyPresent
-    property public readonly mixed $body
-
-class SDKGenerator\Runtime\Response extends SDKGenerator\Runtime\DTO
-    method public jsonSerialize(): object
-    method public validate(): void
-
-final readonly class SDKGenerator\Runtime\Security\AuthorizationRequest
-    method public __construct(string $url, string $state, string $codeVerifier, int $expiresAt)
+final readonly class SDKRuntime\Connector implements JsonSerializable
+    method public __construct(string $base_uri, bool $http_errors = false, ?SDKRuntime\Request\Headers $headers = NULL, ?SDKClient\Transport\Transport $transport = NULL, float $timeout = 30.0, float $connect_timeout = 10.0, ?string $content_type = NULL, array $auth = [], int $retries = 0, ?SDKClient\Hooks $hooks = NULL, array $middleware = [], array $allowed_origins = [], array $servers = [], ?SDKRuntime\Request\UriParams $variables = NULL, ?SDKClient\Authentication\Security $security = NULL)
     method public __debugInfo(): array
-    method public static fromArray(array $data): self
-    method public toArray(): array
-    property public readonly int $expiresAt
-    property public readonly string $codeVerifier
-    property public readonly string $state
-    property public readonly string $url
-
-final readonly class SDKGenerator\Runtime\Security\BasicAuthCredentials
-    method public __construct(string $username, string $password)
-    method public __debugInfo(): array
-    method public password(): string
-    method public username(): string
-
-final readonly class SDKGenerator\Runtime\Security\ClientCertificate
-    method public __debugInfo(): array
-    method public isConfiguredOnTheClient(): bool
-    method public static configuredOnTheClient(): self
-    method public static fromFiles(string $certificate, ?string $privateKey = NULL, ?string $password = NULL): self
-
-final readonly class SDKGenerator\Runtime\Security\DiscoveryOptions
-    method public __construct(?Psr\Http\Client\ClientInterface $http = NULL, int $ttl = 3600, ?Closure $clock = NULL)
-    property public readonly ?Closure $clock
-    property public readonly ?Psr\Http\Client\ClientInterface $http
-    property public readonly int $ttl
-
-final readonly class SDKGenerator\Runtime\Security\IdToken
-    method public __construct(array $claims)
-    method public __debugInfo(): array
-    method public audience(): array
-    method public claim(string $name): mixed
-    method public expiresAt(): int
-    method public issuer(): string
-    method public subject(): string
-    property public readonly array $claims
-
-final class SDKGenerator\Runtime\Security\IdTokenException extends SDKGenerator\Runtime\Security\OAuth2Exception
-
-final readonly class SDKGenerator\Runtime\Security\IdTokenOptions
-    const public SUPPORTED_ALGORITHMS
-    method public __construct(?Psr\Http\Client\ClientInterface $http = NULL, array $algorithms = self::SUPPORTED_ALGORITHMS, int $leeway = 60, int $keysTtl = 3600, ?Closure $clock = NULL)
-    property public readonly ?Closure $clock
-    property public readonly ?Psr\Http\Client\ClientInterface $http
-    property public readonly array $algorithms
-    property public readonly int $keysTtl
-    property public readonly int $leeway
-
-final class SDKGenerator\Runtime\Security\IdTokenValidator
-    method public __construct(SDKGenerator\Runtime\Security\OpenIdConfiguration $configuration, string $clientId, SDKGenerator\Runtime\Security\IdTokenOptions $options = \SDKGenerator\Runtime\Security\IdTokenOptions::__set_state(array( 'http' => NULL, 'algorithms' => array ( 0 => 'RS256', 1 => 'RS384', 2 => 'RS512', 3 => 'ES256', 4 => 'ES384', 5 => 'ES512', ), 'leeway' => 60, 'keysTtl' => 3600, 'clock' => NULL, )))
-    method public __debugInfo(): array
-    method public validate(string $idToken, ?string $nonce = NULL, ?string $accessToken = NULL): SDKGenerator\Runtime\Security\IdToken
-
-final class SDKGenerator\Runtime\Security\InMemoryTokenStore implements SDKGenerator\Runtime\Security\TokenStoreInterface
-    method public delete(string $key): void
-    method public get(string $key): ?SDKGenerator\Runtime\Security\OAuth2Token
-    method public set(string $key, SDKGenerator\Runtime\Security\OAuth2Token $token): void
-
-final class SDKGenerator\Runtime\Security\InsufficientScopeException extends SDKGenerator\Runtime\Security\OAuth2Exception
-    method public __construct(string $scheme, array $missing, array $granted)
-    property public readonly array $granted
-    property public readonly array $missing
-    property public readonly string $scheme
-
-final class SDKGenerator\Runtime\Security\OAuth2AuthorizationCode implements SDKGenerator\Runtime\Security\ScopeAwareTokenProvider, SDKGenerator\Runtime\Security\TokenProviderInterface
-    method public __construct(SDKGenerator\Runtime\Security\OAuth2Endpoints $endpoints, SDKGenerator\Runtime\Security\OAuth2Client $client, SDKGenerator\Runtime\Security\OAuth2Options $options = \SDKGenerator\Runtime\Security\OAuth2Options::__set_state(array( 'scopes' => array ( ), 'http' => NULL, 'store' => NULL, 'subject' => '', 'leeway' => 30, 'clock' => NULL, )))
-    method public __debugInfo(): array
-    method public complete(SDKGenerator\Runtime\Security\AuthorizationRequest $request, array $callback): SDKGenerator\Runtime\Security\OAuth2Token
-    method public final accessToken(): string
-    method public final forget(): void
-    method public final grantedScopes(): ?array
-    method public final invalidate(): void
-    method public isAuthorized(): bool
-    method public start(array $extra = array ( )): SDKGenerator\Runtime\Security\AuthorizationRequest
-
-final readonly class SDKGenerator\Runtime\Security\OAuth2Client
-    method public __construct(string $id, ?string $secret = NULL, ?string $redirectUri = NULL, bool $secretInBody = false)
-    method public __debugInfo(): array
-    property public readonly ?string $redirectUri
-    property public readonly ?string $secret
-    property public readonly bool $secretInBody
-    property public readonly string $id
-
-final class SDKGenerator\Runtime\Security\OAuth2ClientCredentials implements SDKGenerator\Runtime\Security\ScopeAwareTokenProvider, SDKGenerator\Runtime\Security\TokenProviderInterface
-    method public __construct(SDKGenerator\Runtime\Security\OAuth2Endpoints $endpoints, SDKGenerator\Runtime\Security\OAuth2Client $client, SDKGenerator\Runtime\Security\OAuth2Options $options = \SDKGenerator\Runtime\Security\OAuth2Options::__set_state(array( 'scopes' => array ( ), 'http' => NULL, 'store' => NULL, 'subject' => '', 'leeway' => 30, 'clock' => NULL, )))
-    method public __debugInfo(): array
-    method public final accessToken(): string
-    method public final forget(): void
-    method public final grantedScopes(): ?array
-    method public final invalidate(): void
-
-final readonly class SDKGenerator\Runtime\Security\OAuth2Endpoints
-    method public __construct(string $tokenUrl, ?string $authorizationUrl = NULL, ?string $issuer = NULL)
-    property public readonly ?string $authorizationUrl
-    property public readonly ?string $issuer
-    property public readonly string $tokenUrl
-
-class SDKGenerator\Runtime\Security\OAuth2Exception extends RuntimeException
-    method public __construct(string $message, int $status = 0, ?Throwable $previous = NULL)
-    method public isRejection(): bool
-
-final class SDKGenerator\Runtime\Security\OAuth2Implicit implements SDKGenerator\Runtime\Security\ScopeAwareTokenProvider, SDKGenerator\Runtime\Security\TokenProviderInterface
-    method public __construct(string $authorizationUrl, SDKGenerator\Runtime\Security\OAuth2Client $client, SDKGenerator\Runtime\Security\OAuth2Options $options = \SDKGenerator\Runtime\Security\OAuth2Options::__set_state(array( 'scopes' => array ( ), 'http' => NULL, 'store' => NULL, 'subject' => '', 'leeway' => 30, 'clock' => NULL, )))
-    method public __debugInfo(): array
-    method public accessToken(): string
-    method public complete(SDKGenerator\Runtime\Security\AuthorizationRequest $request, string $redirectedUrl): SDKGenerator\Runtime\Security\OAuth2Token
-    method public grantedScopes(): ?array
-    method public invalidate(): void
-    method public isAuthorized(): bool
-    method public start(array $extra = array ( )): SDKGenerator\Runtime\Security\AuthorizationRequest
-
-final readonly class SDKGenerator\Runtime\Security\OAuth2Options
-    method public __construct(array $scopes = array ( ), ?Psr\Http\Client\ClientInterface $http = NULL, ?SDKGenerator\Runtime\Security\TokenStoreInterface $store = NULL, string $subject = '', int $leeway = 30, ?Closure $clock = NULL)
-    method public withSubject(string $subject): self
-    property public readonly ?Closure $clock
-    property public readonly ?Psr\Http\Client\ClientInterface $http
-    property public readonly ?SDKGenerator\Runtime\Security\TokenStoreInterface $store
-    property public readonly array $scopes
-    property public readonly int $leeway
-    property public readonly string $subject
-
-final class SDKGenerator\Runtime\Security\OAuth2Password implements SDKGenerator\Runtime\Security\ScopeAwareTokenProvider, SDKGenerator\Runtime\Security\TokenProviderInterface
-    method public __construct(SDKGenerator\Runtime\Security\OAuth2Endpoints $endpoints, SDKGenerator\Runtime\Security\OAuth2Client $client, SDKGenerator\Runtime\Security\ResourceOwner $owner, SDKGenerator\Runtime\Security\OAuth2Options $options = \SDKGenerator\Runtime\Security\OAuth2Options::__set_state(array( 'scopes' => array ( ), 'http' => NULL, 'store' => NULL, 'subject' => '', 'leeway' => 30, 'clock' => NULL, )))
-    method public __debugInfo(): array
-    method public final accessToken(): string
-    method public final forget(): void
-    method public final grantedScopes(): ?array
-    method public final invalidate(): void
-
-final readonly class SDKGenerator\Runtime\Security\OAuth2Token
-    method public __construct(string $accessToken, ?int $expiresAt = NULL, ?string $refreshToken = NULL, ?array $scopes = NULL, ?string $idToken = NULL)
-    method public __debugInfo(): array
-    method public isValid(int $now, int $leeway = 0): bool
-    property public readonly ?array $scopes
-    property public readonly ?int $expiresAt
-    property public readonly ?string $idToken
-    property public readonly ?string $refreshToken
-    property public readonly string $accessToken
-
-final readonly class SDKGenerator\Runtime\Security\OpenIdConfiguration
-    method public __construct(string $issuer, ?string $authorizationEndpoint, ?string $tokenEndpoint, array $codeChallengeMethods = array ( ), array $scopes = array ( ), ?string $jwksUri = NULL, array $idTokenSigningAlgorithms = array ( ))
-    method public endpoints(): SDKGenerator\Runtime\Security\OAuth2Endpoints
-    method public supportsPkce(): bool
-    property public readonly ?string $authorizationEndpoint
-    property public readonly ?string $jwksUri
-    property public readonly ?string $tokenEndpoint
-    property public readonly array $codeChallengeMethods
-    property public readonly array $idTokenSigningAlgorithms
-    property public readonly array $scopes
-    property public readonly string $issuer
-
-final class SDKGenerator\Runtime\Security\OpenIdDiscovery
-    method public __construct(string $configurationUrl, ?string $issuer = NULL, SDKGenerator\Runtime\Security\DiscoveryOptions $options = \SDKGenerator\Runtime\Security\DiscoveryOptions::__set_state(array( 'http' => NULL, 'ttl' => 3600, 'clock' => NULL, )))
-    method public __debugInfo(): array
-    method public configuration(): SDKGenerator\Runtime\Security\OpenIdConfiguration
-    method public forget(): void
-    method public static forIssuer(string $issuer, SDKGenerator\Runtime\Security\DiscoveryOptions $options = \SDKGenerator\Runtime\Security\DiscoveryOptions::__set_state(array( 'http' => NULL, 'ttl' => 3600, 'clock' => NULL, ))): self
-    method public static forUrl(string $configurationUrl, SDKGenerator\Runtime\Security\DiscoveryOptions $options = \SDKGenerator\Runtime\Security\DiscoveryOptions::__set_state(array( 'http' => NULL, 'ttl' => 3600, 'clock' => NULL, ))): self
-
-final class SDKGenerator\Runtime\Security\ReauthorizationRequiredException extends SDKGenerator\Runtime\Security\OAuth2Exception
-
-final readonly class SDKGenerator\Runtime\Security\ResourceOwner
-    method public __construct(string $username, string $password)
-    method public __debugInfo(): array
-    property public readonly string $password
-    property public readonly string $username
-
-interface SDKGenerator\Runtime\Security\ScopeAwareTokenProvider
-    method public grantedScopes(): ?array
-
-final readonly class SDKGenerator\Runtime\Security\SecurityCredentials
-    method public __construct(array $credentials = array ( ))
-    method public __debugInfo(): array
-    method public forScheme(string $name): SDKGenerator\Runtime\Security\BasicAuthCredentials|SDKGenerator\Runtime\Security\TokenProviderInterface|SDKGenerator\Runtime\Security\ClientCertificate|string|null
-
-interface SDKGenerator\Runtime\Security\TokenProviderInterface
-    method public accessToken(): string
-    method public invalidate(): void
-
-interface SDKGenerator\Runtime\Security\TokenStoreInterface
-    method public delete(string $key): void
-    method public get(string $key): ?SDKGenerator\Runtime\Security\OAuth2Token
-    method public set(string $key, SDKGenerator\Runtime\Security\OAuth2Token $token): void
-
-final readonly class SDKGenerator\Runtime\Streaming\ServerSentEvent
-    method public __construct(string $event, string $data, ?string $id = NULL, ?int $retry = NULL, mixed $item = NULL)
-    property public readonly ?int $retry
-    property public readonly ?string $id
-    property public readonly mixed $item
-    property public readonly string $data
-    property public readonly string $event
-
-interface SDKGenerator\Runtime\Transport\HttpMiddlewareInterface
-    method public afterResponse(Psr\Http\Message\RequestInterface $request, Psr\Http\Message\ResponseInterface $response): Psr\Http\Message\ResponseInterface
-    method public beforeRequest(Psr\Http\Message\RequestInterface $request): Psr\Http\Message\RequestInterface
-
-final readonly class SDKGenerator\Runtime\Transport\HttpResponse
-    method public __construct(int $status, string $body, array $headers = array ( ))
-    method public header(string $name): ?string
-    method public static fromPsr(Psr\Http\Message\ResponseInterface $response): self
+    method public jsonSerialize(): array
+    method public server(string|int $name): self
+    property public readonly SDKClient\Client $client
     property public readonly array $headers
-    property public readonly int $status
-    property public readonly string $body
+    property public readonly bool $http_errors
 
-final readonly class SDKGenerator\Runtime\Transport\Psr18Options
-    method public __construct(array $defaultHeaders = array ( ), array $middleware = array ( ), ?SDKGenerator\Runtime\Transport\RetryPolicy $retryPolicy = NULL, ?SDKGenerator\Runtime\Transport\RedirectPolicy $redirectPolicy = NULL, ?Closure $sleeper = NULL, bool $compression = false)
-    property public readonly ?Closure $sleeper
-    property public readonly ?SDKGenerator\Runtime\Transport\RedirectPolicy $redirectPolicy
-    property public readonly ?SDKGenerator\Runtime\Transport\RetryPolicy $retryPolicy
-    property public readonly array $defaultHeaders
-    property public readonly array $middleware
-    property public readonly bool $compression
+class SDKRuntime\Models\DTO extends SDKRuntime\Models\Model
+    method public final payload(): object
+    method public static final collection(string $type, stdClass|SimpleXMLElement|array $values, ?SDKRuntime\Attributes\Discriminator $resolver = NULL): TypedArray\TypedArray
+    method public static hydrate(stdClass|SimpleXMLElement $data): static
 
-final class SDKGenerator\Runtime\Transport\Psr18Transport implements SDKGenerator\Runtime\Transport\TransportInterface
-    method public __construct(Psr\Http\Client\ClientInterface $client, SDKGenerator\Runtime\Transport\Psr18Options $options = \SDKGenerator\Runtime\Transport\Psr18Options::__set_state(array( 'defaultHeaders' => array ( ), 'middleware' => array ( ), 'retryPolicy' => NULL, 'redirectPolicy' => NULL, 'sleeper' => NULL, 'compression' => false, )))
-    method public send(string $method, string $url, array $headers, Psr\Http\Message\StreamInterface|string|null $body): SDKGenerator\Runtime\Transport\HttpResponse
-    method public sendResponse(Psr\Http\Message\RequestInterface $request, bool $stream = false, ?SDKGenerator\Runtime\Security\ClientCertificate $certificate = NULL): Psr\Http\Message\ResponseInterface
+enum SDKRuntime\Models\Formats: string
+    case DATE = 'date'
+    case DATE_TIME = 'date-time'
+    case EMAIL = 'email'
 
-final class SDKGenerator\Runtime\Transport\RedirectException extends RuntimeException
-    method public __construct(string $message, Psr\Http\Message\ResponseInterface $response)
-    property public readonly Psr\Http\Message\ResponseInterface $response
+abstract class SDKRuntime\Models\Model
+    method public static final outgoing(mixed $value): mixed
 
-final readonly class SDKGenerator\Runtime\Transport\RedirectPolicy
-    method public __construct(int $maxRedirects = 5, array $statuses = array ( 0 => 301, 1 => 302, 2 => 303, 3 => 307, 4 => 308, ), bool $allowDowngrade = false, bool $followCrossOrigin = true, array $crossOriginHeaders = array ( 0 => 'Accept', 1 => 'Accept-Encoding', 2 => 'Accept-Language', 3 => 'User-Agent', 4 => 'Content-Type', ))
-    method public follows(int $status): bool
-    method public forwardsAcrossOrigins(string $header): bool
-    method public methodAfter(string $method, int $status): string
-    method public static none(): self
-    method public withoutCredentials(Psr\Http\Message\RequestInterface $request): Psr\Http\Message\RequestInterface
-    property public readonly array $crossOriginHeaders
-    property public readonly array $statuses
-    property public readonly bool $allowDowngrade
-    property public readonly bool $followCrossOrigin
-    property public readonly int $maxRedirects
+final class SDKRuntime\Models\ValidationException extends UnexpectedValueException
+    method public __construct(string $model, string|int $field, string $rule)
+    property public readonly string $model
+    property public readonly string $rule
+    property public readonly string|int $field
 
-final readonly class SDKGenerator\Runtime\Transport\ResponseHeaders
-    method public __construct(array $headers = array ( ), array $declared = array ( ))
-    method public __debugInfo(): array
-    method public cookies(): array
-    method public first(string $name): ?string
-    method public get(string $name): array|string|int|float|bool|null
-    method public has(string $name): bool
-    method public names(): array
-    method public values(string $name): array
+class SDKRuntime\Request\Cookies extends SDKRuntime\Request\Parameters implements Stringable
+    method public __construct(array $cookieParams = [])
+    method public __toString(): string
+    method public getCookieParam(string $key): mixed
 
-final readonly class SDKGenerator\Runtime\Transport\ResponseInfo
-    method public __construct(int $status, SDKGenerator\Runtime\Transport\ResponseHeaders $headers, string $operation)
-    property public readonly SDKGenerator\Runtime\Transport\ResponseHeaders $headers
-    property public readonly int $status
-    property public readonly string $operation
+class SDKRuntime\Request\Headers extends SDKRuntime\Request\Parameters implements Stringable
+    method public __construct(array $headers = [])
+    method public __toString(): string
+    method public getHeader(string $key): ?string
+    method public static final fromResponse(Psr\Http\Message\ResponseInterface $response): static
+    method public toArray(array $defaults = []): array
 
-final readonly class SDKGenerator\Runtime\Transport\RetryPolicy
-    method public __construct(int $maxAttempts = 3, array $statuses = array ( 0 => 429, 1 => 502, 2 => 503, 3 => 504, ), array $methods = array ( 0 => 'GET', 1 => 'HEAD', 2 => 'OPTIONS', 3 => 'PUT', 4 => 'DELETE', ), int $baseDelayMs = 200, int $maxDelayMs = 10000, bool $retryNetworkErrors = true)
-    method public allows(string $method): bool
-    method public delayMs(int $retry, ?Psr\Http\Message\ResponseInterface $response = NULL, ?int $now = NULL): int
-    method public retriesStatus(int $status): bool
-    property public readonly array $methods
-    property public readonly array $statuses
-    property public readonly bool $retryNetworkErrors
-    property public readonly int $baseDelayMs
-    property public readonly int $maxAttempts
-    property public readonly int $maxDelayMs
+abstract class SDKRuntime\Request\Parameters extends SDKRuntime\Models\Model
 
-interface SDKGenerator\Runtime\Transport\TransportInterface
-    method public send(string $method, string $url, array $headers, ?string $body): SDKGenerator\Runtime\Transport\HttpResponse
+class SDKRuntime\Request\QueryParams extends SDKRuntime\Request\Parameters implements Stringable
+    const protected array CSV = []
+    method public __construct(array $queryParams = [])
+    method public __toString(): string
+    method public getQueryParam(string $key): mixed
+    method public toArray(): array
 
-final class SDKGenerator\Runtime\Wire
-    method public __construct(string $name)
-    property public readonly string $name
+class SDKRuntime\Request\UriParams extends SDKRuntime\Request\Parameters
+    const protected array CSV = []
+    method public __construct(array $uriParams = [])
+    method public getUriParam(string $key): mixed
+    method public static resolve(string $uri, ?self $params = NULL): string
+    method public updateUri(string $uri): string
