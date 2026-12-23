@@ -102,4 +102,4 @@ Use `onResponse` to read the final PSR-7 headers before decoding, for example `P
 
 ## Migrating from 3.x
 
-Check the [migration guide](MIGRATING.md) for changes to authentication and parameter styles. Move imports from `SDKGenerator\Runtime` to `SDKRuntime`. Replace the old configuration and operation helpers with a connector and resource calls as shown in the [quick start](../README.md). Replace collection declarations using `$expected_type` with a native `$type`. A generated 3.x SDK calls the old execution API and must be adapted or regenerated with a compatible generator before switching dependencies.
+Check the [migration guide](MIGRATING.md) for changes to authentication and parameter styles. Move imports from `SDKGenerator\Runtime` to `SDKRuntime`. Replace the old configuration and operation helpers with a connector and resource calls as shown in the [quick start](../README.md). Replace collection declarations using `$expected_type` with a native `$type`. Keep generated 3.x SDKs on their declared runtime. Use a package built for 4.x when switching to the new API.

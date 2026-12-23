@@ -56,6 +56,16 @@ final class RepresentationTest extends TestCase
         self::assertSame($expected, self::call(Methods::GET, '/', [200 => $type], connector: $this->reply($json, null)));
     }
 
+    #[TestWith(['text/plain', 'Ana', 'Ana'])]
+    #[TestWith(['text/csv', "name\r\nAna\r\n", "name\r\nAna\r\n"])]
+    #[TestWith(['application/xml', '<name>Ana</name>', '<name>Ana</name>'])]
+    #[TestWith(['application/json', '"Ana"', 'Ana'])]
+    public function testStringTargetsRespectTheResponseFormat(string $mime, string $body, string $expected): void
+    {
+        $result = self::call(Methods::GET, '/', [200 => 'string'], connector: $this->reply($body, $mime));
+        self::assertSame($expected, $result);
+    }
+
     public function testOneOrManyUsesTheShapeOfTheDecodedResponse(): void
     {
         $types = [200 => ['object' => DocumentItem::class, 'array' => DocumentList::class]];
@@ -96,6 +106,16 @@ final class RepresentationTest extends TestCase
             connector: $this->reply('', 'text/plain')));
     }
 
+    public function testHeadPreservesRawResponsesSelectedByMediaType(): void
+    {
+        $types = [200 => ['application/pdf' => ResponseInterface::class, 'application/json' => DocumentItem::class]];
+        $raw = self::call(Methods::HEAD, '/', $types, connector: $this->reply('', 'application/pdf'));
+        self::assertInstanceOf(ResponseInterface::class, $raw);
+        self::assertSame('application/pdf', $raw->getHeaderLine('Content-Type'));
+        self::assertNull(self::call(Methods::HEAD, '/', $types, connector: $this->reply('')));
+        self::assertNull(self::call(Methods::HEAD, '/', $types, connector: $this->reply('', 'text/plain')));
+    }
+
     public function testUnmappedMediaNeverFallBackToAnotherShape(): void
     {
         $this->expectException(ApiException::class);
@@ -115,6 +135,7 @@ final class RepresentationTest extends TestCase
     #[TestWith(['application/x-ndjson', "{\"full-name\":\"Ana\"}\n"])]
     #[TestWith(['application/json-seq', "\x1e{\"full-name\":\"Ana\"}\n"])]
     #[TestWith(['text/csv', "full-name\nAna\n"])]
+    #[TestWith(['text/csv', "\u{FEFF}\"full-name\"\r\nAna\r\n"])]
     public function testLazyRecordsUseTheDtoWireNames(string $mime, string $body): void
     {
         $stream = self::call(Methods::GET, '/', [200 => DocumentItem::class], connector: $this->reply($body, $mime), stream: true);

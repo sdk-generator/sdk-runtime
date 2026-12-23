@@ -17,11 +17,12 @@ final class ResponseDecoder
     /** @param string|Discriminator|array<string, string|Discriminator|null>|null $type */
     public static function decode(Response $reply, string|Discriminator|array|null $type): mixed
     {
-        if (!$reply->allowsBody && $type !== ResponseInterface::class) {
-            return null;
-        }
         $media = null;
         if (is_array($type) && !isset($type['object'], $type['array'])) {
+            if (!$reply->allowsBody) {
+                // Keep explicit raw responses and ignore unrelated media types on bodyless replies.
+                $type += ['*/*' => null];
+            }
             $media = $reply->http->getHeaderLine('Content-Type');
             $key = ContentType::select($media, array_keys($type));
             $type = $type[$key];
@@ -30,18 +31,14 @@ final class ResponseDecoder
         if ($type === ResponseInterface::class) {
             return $reply->http;
         }
-        if ($type === null) {
+        if ($type === null || !$reply->allowsBody) {
             return null;
         }
 
         $media ??= $reply->http->getHeaderLine('Content-Type') ?: ContentType::JSON;
         $serializer = ContentType::resolve($media);
-        if ($type === 'string' && in_array($serializer, [
-            RawSerializer::class,
-            CsvSerializer::class,
-            XmlSerializer::class,
-        ], true)) {
-            return $reply->getBody()->getContents();
+        if ($type === 'string' && ($serializer === CsvSerializer::class || $serializer === XmlSerializer::class)) {
+            $serializer = RawSerializer::class;
         }
 
         $data = $serializer::deserialize($reply->getBody());

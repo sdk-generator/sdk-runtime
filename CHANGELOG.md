@@ -1,19 +1,22 @@
 # Changelog
 
-## Unreleased · 4.x
+## [4.0.0] — 2026-12-23
 
-- Expand path variables in OAuth2 scopes, preserving alternatives and the unescaped scope values.
-- Hydrate single-object or list responses and resolve nested, missing and boolean discriminator tags in DTOs and typed collections.
-- Use the `SDKRuntime` namespace, a shared connector per SDK and optional per-operation account and server selection.
+**Breaking changes.** SDK Runtime 4 requires PHP 8.4+, cURL, SDK Client 0.2.x and Typed Array 2.x. Existing generated 3.x packages stay on their declared runtime. For hand-written clients, see the [migration guide](docs/MIGRATING.md).
+
+- Build a client with the `SDKRuntime\ApiClient` trait and a `Connector`. Each SDK has its own default connection and can select a different account or server for one call.
+- Reuse the header rules loaded for a call when inheriting defaults and validating the final headers. Delegate raw text, XML and CSV string results to SDK Client.
+- Preserve the raw PSR-7 response when a bodyless reply selects it by media type, including HEAD requests.
+- Operations pass concrete OAuth2 scopes to the client. URI parameters only format the request path and server URL.
 - Delegate HTTP, formats, managed authentication, streaming, redirects and retries to SDK Client.
 - Hydrate mutable DTOs and typed collections, apply wire names in both directions and check attributes before sending.
 - Accept lists and maps at the response root. Select exact, family or default responses and expose final headers and raw PSR-7 streams.
 - Preserve selected extra properties in typed maps, distinguish read-only and write-only fields, and apply schema constraints to the outgoing object.
 - Resolve named credentials on the selected server, encode declared comma-separated parameters and reject file uploads in JSON requests.
-- Map native values, discriminated DTOs and typed records by status and media type. Preserve the original HTTP response on decoding errors.
+- Map native values, discriminated DTOs and typed records by status and media type. Resolve nested, missing and boolean discriminator tags. Preserve the original HTTP response on decoding errors.
 - Check the [public API](docs/PUBLIC_API.md) against the 4.x signature snapshot.
 
-See the [migration notes](docs/MIGRATING.md) before updating an SDK written for 3.x. [Earlier releases](https://github.com/sdk-generator/sdk-runtime/releases) retain their own documentation.
+See the [HTTP measurements](docs/performance.md) for the comparison with 3.0.0, including the memory cost of buffering a large JSON response.
 
 ## [3.0.0] — 2026-12-11
 

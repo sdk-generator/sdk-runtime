@@ -51,12 +51,13 @@ class Headers extends Parameters implements \Stringable
      */
     public function toArray(array $defaults = []): array
     {
+        $rules = self::rules();
         $fields = $this->fields();
-        if ($defaults && self::rules()) {
-            $fields = self::read($defaults, $fields);
+        if ($defaults && $rules) {
+            $fields = self::read($defaults, $rules, $fields);
         }
         /** @var array<string, string> $headers write() emits one string per header name. */
-        $headers = $this->prepare($fields);
+        $headers = $this->prepare($fields, $rules);
         return $headers;
     }
 
@@ -64,7 +65,7 @@ class Headers extends Parameters implements \Stringable
     final public static function fromResponse(ResponseInterface $response): static
     {
         $headers = new static();
-        foreach (self::read($response->getHeaders()) as $field => $value) {
+        foreach (self::read($response->getHeaders(), self::rules()) as $field => $value) {
             $headers->assign((string) $field, $value);
         }
         return $headers;
@@ -72,13 +73,14 @@ class Headers extends Parameters implements \Stringable
 
     /**
      * @param array<array-key, string|string[]> $headers
+     * @param Rules $rules
      * @param array<array-key, mixed> $fields
      * @return array<array-key, mixed>
      */
-    private static function read(array $headers, array $fields = []): array
+    private static function read(array $headers, array $rules, array $fields = []): array
     {
         $headers = array_change_key_case($headers);
-        foreach (self::rules()['fields'] ?? [] as $field => $rule) {
+        foreach ($rules['fields'] ?? [] as $field => $rule) {
             if (isset($fields[$field])) {
                 continue;
             }

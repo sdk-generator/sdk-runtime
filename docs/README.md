@@ -5,6 +5,7 @@ Start with the [working example](../README.md#write-an-integration) and [build a
 | Task | Guide |
 | --- | --- |
 | Decide whether to share a runtime | [Why SDK Runtime](why.md) |
+| Compare performance with 3.0.0 | [HTTP benchmarks](performance.md) |
 | Configure accounts and permissions | [Authentication](authentication.md) |
 | Prepare editable data and parameters | [Validation](validation.md) |
 | Map response types and upload files | [Formats](FORMATS.md) |

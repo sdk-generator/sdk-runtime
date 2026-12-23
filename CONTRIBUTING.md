@@ -15,6 +15,6 @@ bash ci/run-tests.sh
 composer audit --no-interaction
 ```
 
-The test script expects installed dependencies. It lints PHP, checks the optimized autoloader and runs PHPUnit. PHP 8.5 also runs PHPStan at level 8 on the runtime, tests and demo. With PCOV enabled, pass `--coverage` for a Clover report.
+The test script expects installed dependencies. It lints PHP, checks the optimized autoloader and runs PHPUnit. PHP 8.5 also runs PHPStan at the maximum level on the runtime and demo, and at level 8 on tests. With PCOV enabled, pass `--coverage` for a Clover report.
 
 CI covers PHP 8.4, 8.5 and 8.6 and the lowest compatible dependency set on PHP 8.4.

@@ -188,7 +188,7 @@ final class ParametersTest extends TestCase
         (new UriParams(['id' => $id]))->updateUri($path);
     }
 
-    public function testScopesUseRawPathValuesAndTheOriginalRequirementsAreReusable(): void
+    public function testScopeValuesAreIndependentOfUriEncoding(): void
     {
         $tokens = new class implements ScopeAwareTokenProvider {
             public function accessToken(): string { return 'sample'; }
@@ -207,12 +207,11 @@ final class ParametersTest extends TestCase
             #[Wire('projectKey')] public string $project;
             public string $storeKey;
         };
-        $requirements = [
-            ['oauth' => ['write:{projectKey}']],
-            ['oauth' => ['read:{projectKey}:{storeKey}', 'fixed%20scope']],
-        ];
         $call = static fn () => self::call(Methods::GET, '/{projectKey}/in-store/key={storeKey}', [204 => null],
-            path: $path, connector: $connector, requirements: $requirements);
+            path: $path, connector: $connector, requirements: [
+                ['oauth' => ["write:{$path->project}"]],
+                ['oauth' => ["read:{$path->project}:{$path->storeKey}", 'fixed%20scope']],
+            ]);
         $call();
         $path->project = 'other';
         $this->expectException(\InvalidArgumentException::class);

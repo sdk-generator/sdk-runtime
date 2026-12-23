@@ -11,7 +11,7 @@ The 4.x branch targets PHP 8.4 and later. Its API is under development. The snap
 | `SDKRuntime` | `ApiClient`, `Connector` | Use the trait on an SDK base class. Configure its default connector with `connect()`. Resource methods call the protected static `call()` and may select another connector or server. |
 | `SDKRuntime` | `ApiException` | Read the original HTTP response, the decoded error when available and the previous exception. |
 | `SDKRuntime\Models` | `Model`, `DTO`, `Formats`, `ValidationException` | Hydrate a response with `DTO::hydrate()` or `DTO::collection()`. Prepare the current values with `payload()` or `Model::outgoing()`. Inspect a failed request rule using the exception's model, field and rule. |
-| `SDKRuntime\Request` | `Parameters`, `Headers`, `QueryParams`, `UriParams`, `Cookies` | Extend the concrete parameter class for each location. `Headers::fromResponse()` reads declared headers. Override `CSV` in query and path classes for comma-separated parameters. `UriParams::resolve()` can also expand scope templates in its optional third argument by reference. `call()` passes a local copy. |
+| `SDKRuntime\Request` | `Parameters`, `Headers`, `QueryParams`, `UriParams`, `Cookies` | Extend the concrete parameter class for each location. `Headers::fromResponse()` reads declared headers. Override `CSV` in query and path classes for comma-separated parameters. |
 
 ## Attributes
 

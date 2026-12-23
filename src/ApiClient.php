@@ -25,7 +25,7 @@ trait ApiClient
      * @template T of object
      * @param array<int|string, class-string<T>|'string'|'mixed'|'array'|'int'|'float'|'bool'|Discriminator|array<string, string|Discriminator|null>|null> $responses
      * @param DTO|TypedArray|\stdClass|array<array-key, mixed>|string|int|float|bool|StreamInterface|null $body
-     * @param list<array<string, list<string>>>|null $requirements Alternatives of named security schemes and scopes.
+     * @param list<array<string, list<string>>>|null $requirements Alternatives of named security schemes and concrete scopes.
      * @param list<Authentication>|null $auth Inherit by default, pass [] for a public operation.
      * @param (\Closure(ResponseInterface): void)|null $onResponse Receives the final response before status checks and decoding.
      * @return ($stream is true ? mixed : ($responses is array<int|string, class-string<T>|null> ? T|null : mixed))
@@ -52,7 +52,7 @@ trait ApiClient
             $connector = $connector->server($server);
         }
         if ($path !== null || str_contains($uri, '{')) {
-            $uri = UriParams::resolve($uri, $path, $requirements);
+            $uri = UriParams::resolve($uri, $path);
         }
 
         // A contract path such as /users is relative to the selected API base path.

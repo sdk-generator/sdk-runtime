@@ -6,9 +6,17 @@ Build PHP integrations around the parts that make each API different. Define the
 
 Each integration can have its own servers, credentials and retry settings. An order service and a billing service can run side by side in the same process. Your application can also select a different account for one call without changing the default connection.
 
-> This branch contains the **4.x development API** for PHP 8.4+. SDKs written for 3.x need a migration. See the [3.0.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0) for the earlier API.
+> SDK Runtime 4 uses a new API. Existing SDKs built for 3.x should keep their current dependencies. See the [3.0.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0) for the earlier API.
 
 [Why SDK Runtime](docs/why.md) · [Guides](docs/README.md) · [Migration](docs/MIGRATING.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
+
+## Install
+
+```sh
+composer require "sdk-generator/sdk-runtime:^4.0"
+```
+
+You need PHP 8.4 or later and `ext-curl`. Composer installs [SDK Client](https://packagist.org/packages/sdk-generator/sdk-client) and [Typed Array](https://packagist.org/packages/sdk-generator/typed-array). Enable `ext-simplexml` for XML objects or install `symfony/yaml` for YAML. See [supported formats](docs/FORMATS.md).
 
 ## Write an integration
 
@@ -60,17 +68,20 @@ UsersApi::update(1, $user);
 
 The GET reads `/v1/users/1`. The update sends `{"display-name":"Ana"}`. You work with a mutable PHP object between calls. The runtime validates the final request, including edits to nested objects, before the transport runs.
 
+## Performance
+
+A local HTTP benchmark measured a complete GET, nested edit and POST in **237 µs** on SDK Runtime 4.0.0, compared with **416 µs** on 3.0.0. Both clients were warm, running PHP 8.4 with OPcache. The additional PHP peak was 19.0 KiB and 28.3 KiB respectively. Large buffered documents can cost more memory. [See the measurements and their limits](docs/performance.md).
+
 ## Dependencies
 
 [SDK Client](https://github.com/sdk-generator/sdk-client) handles HTTP, authentication, response policies, streaming and media formats. [Typed Array](https://github.com/sdk-generator/typed-array) provides collections with native PHP element types. The runtime maps API contracts to those libraries. You can write the integration by hand. [SDK Generator](https://github.com/sdk-generator/sdk-generator) is a separate development tool.
 
-For this development branch use matching checkouts of `sdk-client` (0.2.x) and `typed-array` (2.x). The manifest currently requires development branches. A stable 3.x installation uses a different API.
-
 ## Run the checks
 
-With matching dependencies installed and SimpleXML enabled, run these commands from the runtime root.
+For development, enable SimpleXML and include the test tools. Run these commands from the runtime root.
 
 ```sh
+composer install
 php vendor/bin/phpunit --bootstrap vendor/autoload.php --do-not-cache-result tests
 php vendor/bin/phpstan analyse --memory-limit=768M
 php vendor/bin/phpstan analyse --level=8 --memory-limit=768M tests

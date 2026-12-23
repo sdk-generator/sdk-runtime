@@ -3,6 +3,9 @@
 A checkout may read inventory, charge a card and arrange delivery. Each service has its own credentials, response types and failure modes. A team using SDK Runtime learns one way to express all three operations. Each SDK supplies its own resource classes and a separate connector.
 
 ```php
+use SDKClient\Authentication\Bearer;
+use SDKRuntime\Connector;
+
 InventorySDK::connect(new Connector('https://stock.example.com'));
 BillingSDK::connect(new Connector('https://payments.example.com', auth: [new Bearer($token)]));
 ```
@@ -19,23 +22,22 @@ PHP checks native property types. [Attributes](validation.md) describe additiona
 
 Composer installs one compatible copy of each common library in the application. SDK Client implements HTTP and formats, Typed Array handles collection types and SDK Runtime maps each operation to PHP values. The same arrangement works for a [hand-written integration](writing-an-sdk-by-hand.md). Generation is optional.
 
-> The measurements below are historical results from the linked SDK builds. They do not measure the 4.x development branch or isolate the cost of a DTO.
+## What it costs to read and update a record
 
-## CPU, memory, and installed size
+The benchmark integration reads a user with a GET, edits three nested fields and sends the result with a POST. The two calls include decoding both responses, selecting the right classes from discriminators and preparing the outgoing JSON.
 
-The December 11 replay compared complete PHP SDKs generated from the same API contracts. One build used sdk-generator, sdk-runtime, and typed-array. The other used the PHP output of OpenAPI Generator 7.26. The timing and memory figures are medians from 32 paired blocks per scenario on PHP 8.4.28. Both clients received the same mocked response, with networking disabled. Warm timings exclude process startup and warm-up. [Measured revisions, method, and raw samples](https://github.com/sdk-generator/sdk-benchmark/blob/main/benchmark/commercial/results/2026-12-11-regression-followup/REPORT.md#integrated-replay)
+```php
+$user = TestApi::getById(1);
+$user->profile->firstName = 'David';
+$user->profile->address->city = 'Valencia';
+$user->pet[0]->name = 'Klaus';
+$updated = WriterApi::submit($user, null);
+```
 
-| Workload | Metric | SDK with sdk-runtime and typed-array | OpenAPI Generator 7.26 SDK |
-| --- | --- | ---: | ---: |
-| PokeAPI, one Pokémon | CPU per warm call | 2.479 ms | 6.435 ms |
-| PokeAPI, one Pokémon | Peak PHP memory | 9,772 KiB | 14,403 KiB |
-| PokeAPI SDK | Installed size | 3,741,306 bytes | 6,684,101 bytes |
-| met.no, compact forecast | CPU per warm call | 614.85 µs | 1,630.15 µs |
-| met.no, compact forecast | Peak PHP memory | 3,804 KiB | 4,909 KiB |
-| met.no SDK | Installed size | 2,849,366 bytes | 1,880,749 bytes |
+In a local HTTP benchmark on PHP 8.4 with OPcache, that full cycle took **237 µs** on SDK Runtime 4.0.0 and **416 µs** on 3.0.0. Client CPU time fell from 346 to 180 µs and the additional PHP memory peak fell from 28.3 to 19.0 KiB. Both clients reused a connection. A remote API adds its own processing and network time.
 
-- **CPU** is user plus system CPU time per call.
-- **Peak PHP memory** is the highest amount of memory in use as reported by PHP during the benchmark, including the fixture and harness.
-- **Installed size** is the sum of regular file sizes for one SDK installation, including production dependencies and package files.
+The production dependencies also changed. A fresh consumer installed about **1.63 MB** with 4.0.0 and **2.77 MB** with 3.0.0. The native cURL client still uses PSR-7 messages and streams. It does not need the Guzzle HTTP client.
 
-PokeAPI used less of all three resources in this run. The met.no SDK used less CPU and peak PHP memory for the compact forecast, while its installation occupied more space. These figures describe the complete SDKs for the workloads shown. The benchmark archive includes other payloads, earlier comparisons, and cold-start measurements. [Benchmark archive](https://github.com/sdk-generator/sdk-benchmark/tree/main/benchmark)
+The trade-off depends on the response. A 350 kB document with one long string stayed in the client's memory buffer. The warm call finished sooner, but its PHP peak grew by about 339 KiB. For large exports, use [streaming or a download](transport.md#downloads) when you can process the response incrementally.
+
+[See the workloads, first calls, alternating accounts and measurement limits](performance.md).

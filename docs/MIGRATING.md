@@ -1,6 +1,6 @@
 # Migrating a 3.x SDK to 4.x
 
-This branch changes the SDK authoring contract. Keep existing generated packages on [3.x](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0/docs) until their operations and models have been ported and tested. Replacing the dependency alone will break them.
+This guide is for authors porting a hand-written integration. Existing generated SDKs stay on [3.x](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0/docs). The next generator will produce separate SDKs targeting the 4.x API directly.
 
 | In 3.x | In 4.x |
 | --- | --- |
@@ -17,5 +17,6 @@ This branch changes the SDK authoring contract. Keep existing generated packages
 
 - Verify request-only and response-only fields, explicit nulls, omitted properties, root collections, unknown keys and invalid inputs. Use [request validation](validation.md) and [format selection](FORMATS.md). Direct `json_encode($dto)` bypasses payload preparation.
 - [Client Credentials](authentication.md) is built in. Keep authorization-code and PKCE flows, login redirects, refresh-token persistence, OpenID discovery and ID-token verification with the identity provider or application. Supply access tokens through a TokenProvider. The old password and implicit grant helpers have no direct equivalent.
+- Rebuild scope strings in the SDK operation from the original argument before encoding the URL. Resolve customer or account identity from the application session. The client receives the final scopes. See [permissions per operation](authentication.md).
 - Check every custom parameter style. Label, matrix, reserved expansion, alternative delimiters and per-parameter content encoding need explicit handling in the integration. A typed response header reads a scalar. Use the original response for repeated headers.
 - Review proxy settings, timeouts, certificate configuration, redirect targets and replay safety on the chosen [transport](transport.md). Test against a sandbox before changing production dependencies.
