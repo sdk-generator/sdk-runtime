@@ -1,81 +1,90 @@
 # SDK Runtime
 
-[![PHP package CI](https://github.com/sdk-generator/sdk-runtime/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sdk-generator/sdk-runtime/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+**One runtime to call them all**
 
-**Build your next PHP API client with the common work already done.** sdk-runtime is a standalone library for PHP 8.4+. Hand-written and generated clients use the same tested code for HTTP requests, authentication, and response handling. Each client defines its own operations and data types.
+Build PHP integrations around the parts that make each API different. Define the operations, the data you exchange and the rules those data must satisfy. Reuse the same way of handling requests, authentication, error responses and downloads across your clients.
 
-Install sdk-runtime directly to [write a client by hand](docs/writing-an-sdk-by-hand.md). For contract-based development, the separate sdk-generator tool produces a Composer package with direct dependencies on sdk-runtime and typed-array. Run the generator to create or regenerate the package. Install the generated SDK in your application and Composer resolves its dependencies. [sdk-generator](https://github.com/sdk-generator/sdk-generator) · [typed-array](https://github.com/sdk-generator/typed-array)
+Each integration can have its own servers, credentials and retry settings. An order service and a billing service can run side by side in the same process. Your application can also select a different account for one call without changing the default connection.
 
-> This guide covers the 3.x runtime and SDKs generated for it. For the published 2.1.0 API, see the [2.1.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v2.1.0/docs).
+> SDK Runtime 4 uses a new API. Existing SDKs built for 3.x should keep their current dependencies. See the [3.0.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0) for the earlier API.
 
-## One runtime to call them all
+[Why SDK Runtime](docs/why.md) · [Guides](docs/README.md) · [Migration](docs/MIGRATING.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
 
-Configure clients for different APIs the same way and give each connection its own server, credentials, timeouts, and retry policy. The example below runs Redsys in its test environment alongside a Mollie client with its own timeout.
-
-```php
-use SDKGenerator\Runtime\Configuration;
-
-$redsysConfig = new Configuration();
-$redsysConfig->baseUrl = \Redsys\Client::serverUrl('test');
-$redsysConfig->timeout = 5;
-$redsys = \Redsys\Client::connect($redsysConfig);
-
-$mollieConfig = new Configuration();
-$mollieConfig->baseUrl = 'https://api.mollie.com/v2';
-$mollieConfig->timeout = 15;
-$mollie = \MollieSDK\Client::connect($mollieConfig);
-```
-
-When the SDKs require a compatible version, Composer installs the runtime once. It reuses prepared operation metadata on repeated calls. JSON responses can be hydrated into typed PHP objects ready to use.
-
-## In thirty seconds
+## Install
 
 ```sh
-composer require sdk-generator/sdk-runtime
+composer require "sdk-generator/sdk-runtime:^4.0"
 ```
 
-Write an API client by declaring its operations and models. Follow the generated SDK guide when you already have a package for the API. [Write a client by hand](docs/writing-an-sdk-by-hand.md) · [Use a generated SDK](docs/getting-started.md)
+You need PHP 8.4 or later and `ext-curl`. Composer installs [SDK Client](https://packagist.org/packages/sdk-generator/sdk-client) and [Typed Array](https://packagist.org/packages/sdk-generator/typed-array). Enable `ext-simplexml` for XML objects or install `symfony/yaml` for YAML. See [supported formats](docs/FORMATS.md).
 
-## Documentation
+## Write an integration
 
-| I want to… | Read |
-| --- | --- |
-| Understand what clients share and what that saves | [Why this runtime](docs/why.md) |
-| Make my first call | [Getting started](docs/getting-started.md) |
-| Work with models, parameters and errors | [Using an SDK](docs/using-an-sdk.md) |
-| Pass parameters, upload files, send cookies | [Sending data](docs/sending-data.md) |
-| Authenticate (API key, bearer, basic, OAuth2) | [Authentication](docs/authentication.md) |
-| Set timeouts, retries, redirects, proxies, servers | [Transport and servers](docs/transport.md) |
-| Read headers, files, streams and error bodies | [Responses](docs/responses.md) |
-| Understand validation and formats | [Validation](docs/validation.md) |
-| Write a client for an API with no specification | [Writing an API client by hand](docs/writing-an-sdk-by-hand.md) |
-| Write or change a generator | [Operation metadata](docs/operation-metadata.md) |
-| Look up a class | [API reference](docs/api-reference.md) |
-| Know what may change between versions | [Public API and versioning](docs/PUBLIC_API.md) |
-| Upgrade an SDK or a hand-written client | [Migrating](docs/MIGRATING.md) |
+```php
+<?php
+declare(strict_types=1);
 
-The full index, with a one-minute model of how the pieces fit, is [docs/README.md](docs/README.md). Notes on features as they were introduced in versions 0.4 to 0.31 are kept in [docs/archive](docs/archive/0.x-release-notes.md).
+use SDKClient\Methods;
+use SDKRuntime\{ApiClient, Connector};
+use SDKRuntime\Attributes\{Required, Wire};
+use SDKRuntime\Models\DTO;
 
-## Compatibility
+require 'vendor/autoload.php';
 
-From 1.0.0 the package follows Semantic Versioning. Since 2.0.0 the namespace is `SDKGenerator\Runtime` (1.x used `Dmorenof\SdkRuntime`); how to upgrade is in [docs/MIGRATING.md](docs/MIGRATING.md). What is stable, what is internal and what counts as a breaking change is defined in [docs/PUBLIC_API.md](docs/PUBLIC_API.md).
+final class User extends DTO
+{
+    #[Required, Wire('display-name')]
+    public string $displayName;
+}
 
-## Development
+abstract class DirectorySDK
+{
+    use ApiClient;
+}
 
-Use PHP 8.4+ and Composer 2:
+final class UsersApi extends DirectorySDK
+{
+    public static function getById(int $id, ?Connector $connector = null): User
+    {
+        return self::call(
+            method: Methods::GET,
+            uri: "/users/$id",
+            responses: [200 => User::class],
+            connector: $connector,
+        ) ?? throw new UnexpectedValueException('Expected a user.');
+    }
+
+    public static function update(int $id, User $user): void
+    {
+        self::call(Methods::PUT, "/users/$id", [204 => null], body: $user);
+    }
+}
+
+DirectorySDK::connect(new Connector('https://directory.example.com/v1'));
+$user = UsersApi::getById(1);
+$user->displayName = 'Ana';
+UsersApi::update(1, $user);
+```
+
+The GET reads `/v1/users/1`. The update sends `{"display-name":"Ana"}`. You work with a mutable PHP object between calls. The runtime validates the final request, including edits to nested objects, before the transport runs.
+
+## Performance
+
+A local HTTP benchmark measured a complete GET, nested edit and POST in **237 µs** on SDK Runtime 4.0.0, compared with **416 µs** on 3.0.0. Both clients were warm, running PHP 8.4 with OPcache. The additional PHP peak was 19.0 KiB and 28.3 KiB respectively. Large buffered documents can cost more memory. [See the measurements and their limits](docs/performance.md).
+
+## Dependencies
+
+[SDK Client](https://github.com/sdk-generator/sdk-client) handles HTTP, authentication, response policies, streaming and media formats. [Typed Array](https://github.com/sdk-generator/typed-array) provides collections with native PHP element types. The runtime maps API contracts to those libraries. You can write the integration by hand. [SDK Generator](https://github.com/sdk-generator/sdk-generator) is a separate development tool.
+
+## Run the checks
+
+For development, enable SimpleXML and include the test tools. Run these commands from the runtime root.
 
 ```sh
 composer install
-bash ci/run-tests.sh
+php vendor/bin/phpunit --bootstrap vendor/autoload.php --do-not-cache-result tests
+php vendor/bin/phpstan analyse --memory-limit=768M
+php vendor/bin/phpstan analyse --level=8 --memory-limit=768M tests
 ```
 
-Source code belongs in `src/` under `SDKGenerator\Runtime\`; tests belong in `tests/`.
-
-## GitHub Flow
-
-Develop on a branch and open a PR. A version is published only when its work is finished and proven and the owner confirms (changing `VERSION` on `main` publishes); versions are not published piecemeal. See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [RELEASING.md](RELEASING.md).
-
-## License
-
-MIT; see [LICENSE](LICENSE).
+The local HTTP demo uses `php -S 127.0.0.1:8084 api.php` in one terminal and `php test.php 1` in another. The demo and test servers are excluded from the distribution archive.

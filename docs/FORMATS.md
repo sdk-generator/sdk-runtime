@@ -1,36 +1,32 @@
-# `format` validation
+# Request and response formats
 
-## Policy
+SDK Client encodes the request using the operation's `contentType` or the configured default. A PSR-7 body stream already contains the bytes to send. Set the media type explicitly when sending one. Use multipart for uploaded files.
 
-JSON Schema 2020-12 and OpenAPI 3.1 treat `format` as an **annotation**: a value is not rejected just because it does not match. This runtime follows that default and adds an **explicit assertion**:
+Passing `body: null` omits the body. To send a literal JSON null, pass `body: \GuzzleHttp\Psr7\Utils::streamFor('null')` with `contentType: ContentType::JSON`. Enable `ext-simplexml` to build or read XML objects. Install `symfony/yaml` to use YAML.
 
-- A rule such as `'format' => 'date-time'` asserts the format when a model property or parameter is checked. To check a response model's rules, call `validateForResponse()`.
-- Without that rule `format` stays documentation. Nothing is asserted implicitly, so existing SDKs keep their behavior.
-- A format that is unknown, or that does not apply to the value's type (for example `date` on a number or `int32` on a string), asserts nothing and never fails. `float`, `double`, `password`, `binary` and vendor formats are annotations.
-- The `format` rule composes with the others and also applies to list items (`'items' => ['type' => 'string', 'rules' => ['format' => 'uuid']]`).
+An operation can declare different PHP results for each representation. The response header determines decoding independently of the request.
 
-Which rules a generated SDK carries is the generator's decision: it emits the rule only when asked to assert formats. The runtime only provides the assertion.
+```php
+use Psr\Http\Message\ResponseInterface;
+use SDKClient\{ContentType, Methods};
 
-## Supported formats
+// Inside a resource method
+return self::call(Methods::POST, '/invoices', [
+    200 => ['application/pdf' => ResponseInterface::class, 'application/json' => Invoice::class],
+    422 => Problem::class,
+], body: $order, contentType: ContentType::XML, stream: true);
+```
 
-| Source | Formats |
-| --- | --- |
-| Opis (`FormatResolver`) | `date`, `time`, `date-time`, `duration`, `email`, `idn-email`, `hostname`, `idn-hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `uri-template`, `iri`, `iri-reference`, `uuid`, `json-pointer`, `relative-json-pointer`, `regex` |
-| This runtime (OpenAPI legacy) | `byte` (standard base64 with padding, empty allowed), `int32` and `int64` (integer ranges) |
+For a status with several representations, declare the fallback for a missing header first. Exact types take precedence over a suffix pattern such as `application/*+json`, then a type wildcard, then `*/*`. With a single DTO target and no media header the runtime assumes JSON. Bodyless responses yield `null` unless the selected type is `ResponseInterface::class`. For example, a HEAD request with `[200 => ['application/pdf' => ResponseInterface::class]]` lets you read the PDF headers without downloading the document. An unmatched type on a bodyless reply returns `null`.
 
-`FormatValidator::asserted()` returns the exact list. Validation is delegated to the maintained Opis resolver, so this table follows the installed Opis version.
+Some endpoints return a single JSON object for one ID and an array for several IDs under the same status and media type. Supply both targets in the status map.
 
-## Differences to know
+```php
+$responses = [200 => ['object' => Product::class, 'array' => Products::class]];
+```
 
-These come from the Opis implementation (2.6.x), reused rather than reimplemented:
+The runtime selects the target from the decoded value. An empty array yields an empty collection. A scalar fails decoding for this contract.
 
-- `time` and `date-time` accept a missing UTC offset, although RFC 3339 requires one, and accept a leap second (`:60`). `date` and `date-time` check that the day exists in the month (`2026-02-30` is rejected).
-- `duration` accepts a missing leading `P`.
-- `email` uses PHP's `FILTER_VALIDATE_EMAIL`.
-- `regex` uses PCRE with the `u` flag, not the ECMA 262 dialect, and rejects `\Z`.
-- `int64` always holds for PHP integers. JSON numbers beyond the PHP integer range arrive as floats and are rejected by the type rules, not by the format.
-- Embedded JSON Schema guards (`schema`, `jsonSchema`) still ignore `format`; use the `format` rule.
+Use `'int'`, `'float'`, `'bool'`, `'array'`, `'string'` or `'mixed'` for native values. A string target preserves the bytes of a text, CSV or XML response. JSON strings are decoded. XML DTOs use SimpleXML. Circular references and arbitrary mixed XML content have no general DTO mapping.
 
-## Validation is not conversion
-
-Asserting `date-time` checks the text; it does not turn it into a `DateTimeImmutable`. Models keep the wire type (`string`). Converting to PHP classes would be an optional, separate generator feature and is not part of this runtime.
+A DTO target for CSV, NDJSON or JSON sequences returns a generator of hydrated records. For server-sent events with JSON data the event retains its original `data` and exposes the typed value in `item`. Use `'mixed'` for raw event objects. The first malformed record can raise an exception during `foreach`, after the operation has returned. Handle errors around the loop too. See [downloads](transport.md#downloads).

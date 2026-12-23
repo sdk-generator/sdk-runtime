@@ -14,7 +14,7 @@ Valen igual para un chat en local que para uno en la nube. Claude Code las lee a
 - No abras un PR que dependa de una versión aún no publicada de otro repositorio. Prepáralo y pruébalo contra su rama, y ábrelo cuando esa versión esté publicada.
 - `VERSION` solo cambia para una publicación que el titular haya aprobado, con el trabajo terminado y probado. Fusionar ese cambio en `main` publica.
 - No se publican versiones intermedias: una línea de trabajo, una publicación.
-- Orden de publicación entre repositorios: typed-array, runtime, generador y, al final, los SDK. Nada de lo publicado depende de una rama.
+- Orden de publicación entre repositorios: typed-array y sdk-client, después runtime, generador y, al final, los SDK. Nada de lo publicado depende de una rama.
 - Antes de decir que algo está publicado, comprueba el tag inmutable, la GitHub Release y que el workflow terminó. Nunca muevas un tag existente.
 - Al terminar, borra las ramas temporales de la tarea, locales y remotas, cuando su trabajo esté integrado o descartado expresamente. Tras un *squash merge*, confirma que el PR se integró con el último commit de la rama. Retira los worktrees con `git worktree remove` y deja cada clon en su rama estable. No toques ramas ni trabajo ajenos a la tarea.
 - Borra los `.md` de trabajo (notas, revisiones, informes intermedios) que no formen parte de la documentación del proyecto.
@@ -27,8 +27,8 @@ Valen igual para un chat en local que para uno en la nube. Claude Code las lee a
 
 - Antes de cambiar el diseño, explícaselo al titular con código real: cómo está hoy y cómo quedaría. No lo implementes sin su visto bueno.
 - Lo ya decidido no se reabre si el titular no lo pide.
-- `Model` solo tipa y valida. `DTO` se hidrata desde JSON y se convierte a JSON. Los parámetros de query y los formularios se codifican en URL, las cabeceras como `nombre: valor` y las cookies como `a=1; b=2`.
-- Las cabeceras tienen su propio tipo y su propia carpeta. No renombres carpetas entre singular y plural.
+- `Model` aplica los atributos y valida al preparar el envío. `DTO` hidrata valores ya decodificados y prepara los datos del cuerpo. Los modelos de parámetros están en `Request`. Los formatos y el transporte pertenecen a sdk-client.
+- Las cabeceras tienen su propio tipo. No renombres carpetas entre singular y plural.
 - Las colecciones se tipan con typed-array. Si se queda corta, se mejora la librería; no se reimplementa en el runtime.
 
 ## Errores en un SDK generado
@@ -46,6 +46,6 @@ Valen igual para un chat en local que para uno en la nube. Claude Code las lee a
 ## Simplicidad y reutilización
 
 - Aplica la revisión y responsabilidad técnica descritas en https://gestycontrol.com/servicios/inteligencia-artificial/ y la regla expresa del titular: reutilizar código y herencia; no reinventar capacidades disponibles.
-- Comprueba PHP, Guzzle y PSR antes de añadir utilidades propias. Reutiliza las librerías existentes cuando preserven el contrato, y documenta las diferencias concretas de OpenAPI que exijan adaptación.
-- Mantén la ejecución, el transporte y la configuración comunes en el runtime. Los SDK heredan ese comportamiento y solo declaran tipos, operaciones y valores propios de la API.
+- Comprueba PHP, sdk-client, Guzzle PSR-7 y PSR antes de añadir utilidades propias. Reutiliza las librerías existentes cuando preserven el contrato, y documenta las diferencias concretas de OpenAPI que exijan adaptación.
+- Mantén la ejecución y la configuración comunes en el runtime y el transporte en sdk-client. Los SDK heredan ese comportamiento y solo declaran tipos, operaciones y valores propios de la API.
 - Evita nuevas capas, fábricas o envoltorios sin una necesidad comprobada. Simplifica con pruebas de comportamiento y conserva la compatibilidad pública salvo decisión explícita.

@@ -1,10 +1,12 @@
-# Contributing
+# Contributing to SDK Runtime
 
-Develop on a branch and open a PR. A version is published only when its work is finished and proven and the owner confirms; versions are not published piecemeal, and completed task branches are cleaned up following [AGENTS.md](AGENTS.md). See [AGENTS.md](AGENTS.md) and [RELEASING.md](RELEASING.md).
+Work on a branch and open a pull request. Read [AGENTS.md](AGENTS.md) for the local workflow and [RELEASING.md](RELEASING.md) before requesting a release. Keep changes to the HTTP client, the runtime and the SDK generator in their respective projects.
 
-Keep responsibilities separate and reuse abstractions. Public API changes need concrete use cases and meaningful regression coverage. Validate PHP 8.4, 8.5 and 8.6, minimum dependencies and advisories through GitHub Actions.
+For a public API change, include a concrete use case, a regression test and an example in the [usage guide](docs/usage.md). Record the change in the [changelog](CHANGELOG.md). Use synthetic data for tests and keep credentials out of the repository.
 
 ## Checks
+
+Install PHP 8.4 or newer with cURL, SimpleXML and the extensions required by PHPUnit. Use a matching development version of SDK Client while working across both packages.
 
 ```sh
 composer validate --strict --no-check-lock
@@ -13,8 +15,6 @@ bash ci/run-tests.sh
 composer audit --no-interaction
 ```
 
-Review API stability and PHP minimum requirements before publication. Never move release tags or commit secrets.
+The test script expects installed dependencies. It lints PHP, checks the optimized autoloader and runs PHPUnit. PHP 8.5 also runs PHPStan at the maximum level on the runtime and demo, and at level 8 on tests. With PCOV enabled, pass `--coverage` for a Clover report.
 
-## Public API changes
-
-The public API is frozen by `tests/Fixtures/public-api.txt`. If a change is intentional, regenerate it with `php ci/api-snapshot.php > tests/Fixtures/public-api.txt`, review the diff against the rules in [docs/PUBLIC_API.md](docs/PUBLIC_API.md) and record it in the CHANGELOG. Tag helpers that applications must not use with `@internal`.
+CI covers PHP 8.4, 8.5 and 8.6 and the lowest compatible dependency set on PHP 8.4.

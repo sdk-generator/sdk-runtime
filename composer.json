@@ -5,24 +5,21 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "guzzlehttp/guzzle": "^7.9",
-        "guzzlehttp/psr7": "^1.9.1 || ^2.0",
         "opis/json-schema": "^2.6.1",
-        "psr/http-client": "^1.0",
-        "psr/http-message": "^1.1 || ^2.0",
-        "sdk-generator/typed-array": "^1.5.0"
+        "sdk-generator/sdk-client": "^0.2.0",
+        "sdk-generator/typed-array": "^2.0.0"
     },
     "replace": {
         "dmorenof/sdk-runtime": "self.version"
     },
     "autoload": {
         "psr-4": {
-            "SDKGenerator\\Runtime\\": "src/"
+            "SDKRuntime\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "SDKGenerator\\Runtime\\Tests\\": "tests/"
+            "SDKRuntime\\Tests\\": "tests/"
         }
     },
     "config": {

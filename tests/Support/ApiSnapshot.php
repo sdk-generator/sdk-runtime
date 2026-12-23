@@ -1,43 +1,45 @@
 <?php
 declare(strict_types=1);
 
-namespace SDKGenerator\Runtime\Tests\Support;
+namespace SDKRuntime\Tests\Support;
 
-/**
- * Describes the public API (public and protected members of every class not tagged @internal)
- * as stable text, so an accidental or breaking change shows up as a diff in review.
- */
+use ReflectionClass;
+use ReflectionClassConstant;
+use ReflectionEnum;
+use ReflectionParameter;
+use ReflectionProperty;
+use SDKRuntime\ApiClient;
+use SDKRuntime\Request\{QueryParams, UriParams};
+
+/** Record public signatures and the extension points used by SDK authors. */
 final class ApiSnapshot
 {
-    public static function render(string $srcDir, string $namespace = 'SDKGenerator\\Runtime'): string
+    private const array EXTENSIONS = [
+        ApiClient::class => ['call', 'connector'],
+        QueryParams::class => ['CSV'],
+        UriParams::class => ['CSV'],
+    ];
+
+    public static function render(string $srcDir): string
     {
         $classes = [];
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS));
-        foreach ($iterator as $file) {
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
             if ($file->getExtension() !== 'php') {
                 continue;
             }
-            $relative = substr($file->getPathname(), strlen(rtrim($srcDir, '/')) + 1, -4);
-            $name = $namespace . '\\' . str_replace('/', '\\', $relative);
-            if (!class_exists($name) && !interface_exists($name)) {
+            $relative = substr($file->getPathname(), strlen($srcDir) + 1, -4);
+            $name = 'SDKRuntime\\' . str_replace('/', '\\', $relative);
+            if (!class_exists($name) && !interface_exists($name) && !trait_exists($name)) {
                 throw new \LogicException("Cannot load $name from $relative.php");
             }
-            $classes[] = new \ReflectionClass($name);
-        }
-        usort($classes, static fn (\ReflectionClass $a, \ReflectionClass $b): int => strcmp($a->getName(), $b->getName()));
-
-        $out = [];
-        foreach ($classes as $class) {
-            if (self::internal($class->getDocComment())) {
-                continue;
+            $class = new ReflectionClass($name);
+            if (!self::internal($class->getDocComment())) {
+                $classes[$name] = self::header($class) . self::members($class);
             }
-            $out[] = self::header($class);
-            foreach (self::members($class) as $line) {
-                $out[] = '    ' . $line;
-            }
-            $out[] = '';
         }
-        return implode("\n", $out);
+        ksort($classes);
+        return implode("\n\n", $classes) . "\n";
     }
 
     private static function internal(string|false $doc): bool
@@ -45,98 +47,95 @@ final class ApiSnapshot
         return $doc !== false && str_contains($doc, '@internal');
     }
 
-    /** @param \ReflectionClass<object> $class */
-    private static function header(\ReflectionClass $class): string
+    /** @param ReflectionClass<object> $class */
+    private static function header(ReflectionClass $class): string
     {
-        $kind = $class->isInterface() ? 'interface' : 'class';
-        $modifiers = ($class->isAbstract() && !$class->isInterface() ? 'abstract ' : '')
-            . ($class->isFinal() ? 'final ' : '')
-            . ($class->isReadOnly() ? 'readonly ' : '');
-        $line = $modifiers . $kind . ' ' . $class->getName();
-        $parent = $class->getParentClass();
-        // An @internal parent is an implementation detail: its members are listed under the class that inherits them.
-        $stableParent = $parent !== false && !self::internal($parent->getDocComment()) ? $parent : null;
-        if ($stableParent !== null) {
-            $line .= ' extends ' . $stableParent->getName();
+        $kind = match (true) {
+            $class->isEnum() => 'enum',
+            $class->isTrait() => 'trait',
+            $class->isInterface() => 'interface',
+            default => ($class->isAbstract() ? 'abstract ' : '') . ($class->isFinal() ? 'final ' : '')
+                . ($class->isReadOnly() ? 'readonly ' : '') . 'class',
+        };
+        $line = $kind . ' ' . $class->name;
+        $interfaces = $class->getInterfaceNames();
+        if (enum_exists($class->name)) {
+            $backing = (new ReflectionEnum($class->name))->getBackingType();
+            $line .= $backing ? ': ' . $backing : '';
+            $interfaces = array_diff($interfaces, [\UnitEnum::class, \BackedEnum::class]);
         }
-        $interfaces = $class->isInterface() ? [] : array_diff($class->getInterfaceNames(), $stableParent?->getInterfaceNames() ?? []);
-        if ($interfaces !== []) {
+        if ($parent = $class->getParentClass()) {
+            $line .= ' extends ' . $parent->name;
+            $interfaces = array_diff($interfaces, $parent->getInterfaceNames());
+        }
+        if ($interfaces) {
             sort($interfaces);
-            $line .= ' implements ' . implode(', ', $interfaces);
+            $line .= ($class->isInterface() ? ' extends ' : ' implements ') . implode(', ', $interfaces);
         }
         return $line;
     }
 
-    /**
-     * @param \ReflectionClass<object> $class
-     * @return list<string>
-     */
-    private static function members(\ReflectionClass $class): array
+    /** @param ReflectionClass<object> $class */
+    private static function members(ReflectionClass $class): string
     {
         $lines = [];
-        foreach ($class->getReflectionConstants() as $constant) {
-            if (!self::listed($class, $constant) || self::internal($constant->getDocComment())) {
+        foreach ([...$class->getReflectionConstants(), ...$class->getProperties(), ...$class->getMethods()] as $member) {
+            if ($member->getDeclaringClass()->name !== $class->name || self::internal($member->getDocComment())) {
                 continue;
             }
-            $lines[] = 'const ' . self::visibility($constant) . ' ' . $constant->getName();
-        }
-        foreach ($class->getProperties() as $property) {
-            if (!self::listed($class, $property) || self::internal($property->getDocComment())) {
+            if (!$member->isPublic() && !($member->isProtected() && in_array($member->name, self::EXTENSIONS[$class->name] ?? [], true))) {
                 continue;
             }
-            $lines[] = 'property ' . self::visibility($property)
-                . ($property->isStatic() ? ' static' : '')
-                . ($property->isReadOnly() ? ' readonly' : '')
-                . ($property->getType() !== null ? ' ' . self::type((string) $property->getType(), $class) : '')
-                . ' $' . $property->getName();
-        }
-        foreach ($class->getMethods() as $method) {
-            if (!self::listed($class, $method) || self::internal($method->getDocComment())) {
-                continue;
-            }
-            $params = array_map(static function (\ReflectionParameter $p) use ($class): string {
-                $text = ($p->getType() !== null ? self::type((string) $p->getType(), $class) . ' ' : '') . ($p->isPassedByReference() ? '&' : '') . ($p->isVariadic() ? '...' : '') . '$' . $p->getName();
-                if ($p->isDefaultValueAvailable()) {
-                    $text .= ' = ' . ($p->isDefaultValueConstant() ? (string) $p->getDefaultValueConstantName()
-                        : (string) preg_replace('/\s+/', ' ', var_export($p->getDefaultValue(), true)));
+
+            $visibility = $member->isPublic() ? 'public' : 'protected';
+            if ($member instanceof ReflectionClassConstant) {
+                $value = $member->getValue();
+                if ($member->isEnumCase()) {
+                    $lines[] = 'case ' . $member->name . ($value instanceof \BackedEnum ? ' = ' . var_export($value->value, true) : '');
+                } else {
+                    $lines[] = 'const ' . $visibility . self::type($member->getType()) . ' ' . $member->name . ' = ' . self::value($value);
                 }
-                return $text;
-            }, $method->getParameters());
-            $lines[] = 'method ' . self::visibility($method)
-                . ($method->isStatic() ? ' static' : '')
-                . ($method->isFinal() ? ' final' : '')
-                . ($method->isAbstract() && !$class->isInterface() ? ' abstract' : '')
-                . ' ' . $method->getName() . '(' . implode(', ', $params) . ')'
-                . ($method->hasReturnType() ? ': ' . self::type((string) $method->getReturnType(), $class) : '');
+            } elseif ($member instanceof ReflectionProperty) {
+                if ($class->isEnum()) {
+                    continue;
+                }
+                $lines[] = 'property ' . $visibility . ($member->isStatic() ? ' static' : '')
+                    . ($member->isReadOnly() ? ' readonly' : '') . self::type($member->getType()) . ' $' . $member->name;
+            } elseif (!$member->isInternal()) {
+                $lines[] = 'method ' . $visibility . ($member->isStatic() ? ' static' : '')
+                    . ($member->isFinal() ? ' final' : '') . ($member->isAbstract() && !$class->isInterface() ? ' abstract' : '')
+                    . ' ' . ($member->returnsReference() ? '&' : '') . $member->name . '('
+                    . implode(', ', array_map(self::parameter(...), $member->getParameters())) . ')'
+                    . ($member->hasReturnType() ? ': ' . $member->getReturnType() : '');
+            }
         }
         sort($lines);
-        return $lines;
+        // Earlier PHP versions keep the name "self" in reflected type declarations.
+        $name = preg_quote($class->name, '/');
+        return $lines ? (string) preg_replace('/(?<![\w\\\\])' . $name . '(?![\w\\\\])/', 'self', "\n    " . implode("\n    ", $lines)) : '';
     }
 
-    /**
-     * Whether a member belongs in the snapshot of this class: it is reachable (not private, and not protected
-     * in a final class) and is declared here or in an @internal ancestor, which is never listed on its own.
-     *
-     * @param \ReflectionClass<object> $class
-     */
-    /** PHP 8.5 reflects `self` as the class name; render both the same so the snapshot does not depend on the PHP version. */
-    private static function type(string $type, \ReflectionClass $class): string
+    private static function type(?\ReflectionType $type): string
     {
-        $name = preg_quote($class->getName(), '/');
-        return (string) preg_replace('/(?<![\\w\\\\])' . $name . '(?![\\w\\\\])/', 'self', $type);
+        return $type ? ' ' . $type : '';
     }
 
-    private static function listed(\ReflectionClass $class, \ReflectionClassConstant|\ReflectionProperty|\ReflectionMethod $member): bool
+    private static function parameter(ReflectionParameter $parameter): string
     {
-        if ($member->isPrivate() || ($member->isProtected() && $class->isFinal())) {
-            return false;
+        $signature = ($parameter->hasType() ? $parameter->getType() . ' ' : '')
+            . ($parameter->isPassedByReference() ? '&' : '') . ($parameter->isVariadic() ? '...' : '')
+            . '$' . $parameter->name;
+        if (!$parameter->isDefaultValueAvailable()) {
+            return $signature;
         }
-        $declaring = $member->getDeclaringClass();
-        return $declaring->getName() === $class->getName() || self::internal($declaring->getDocComment());
+        $constant = $parameter->isDefaultValueConstant() ? $parameter->getDefaultValueConstantName() : null;
+        $default = $constant === null ? self::value($parameter->getDefaultValue())
+            : (defined($constant) ? $constant : basename(str_replace('\\', '/', $constant)));
+        return $signature . ' = ' . $default;
     }
 
-    private static function visibility(\ReflectionClassConstant|\ReflectionProperty|\ReflectionMethod $member): string
+    private static function value(mixed $value): string
     {
-        return $member->isPublic() ? 'public' : 'protected';
+        return $value === [] ? '[]' : (string) preg_replace('/\s+/', ' ', var_export($value, true));
     }
 }
