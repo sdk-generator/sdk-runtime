@@ -13,34 +13,20 @@ use stdClass;
 use TypedArray\{TypedArray, TypedMap};
 use UnexpectedValueException;
 
-/** @phpstan-consistent-constructor */
+/**
+ * @phpstan-consistent-constructor
+ * @phpstan-import-type InputType from Model
+ */
 class DTO extends Model
 {
-    /** @var array<class-string, array<string, ?string>> */
-    private static array $types = [];
-
     final public function payload(): object
     {
-        $rules = self::rules();
-        $fields = (array) $this;
-        if (isset($rules['extra'])) {
-            $extra = $rules['extra'];
-            $map = $fields[$extra['field']] ?? null;
-            unset($fields[$extra['field']]);
+        $metadata = self::metadata();
+        $data = $this->prepare((array) $this, $metadata);
+        foreach ($metadata['fixed'] ?? [] as $wire => $literal) {
+            $data[$wire] = $literal;
         }
-
-        $data = $this->prepare($fields, $rules);
-        if (isset($map, $extra)) {
-            if ($collision = \array_intersect_key((array) $map, $extra['declared'])) {
-                throw new ValidationException(static::class, \array_key_first($collision), 'additionalProperties');
-            }
-            $data += (array) self::outgoing($map);
-        }
-        $payload = (object) $data;
-        if (isset($rules['schema']) && ($error = $rules['schema']->validate($payload)) !== null) {
-            throw new ValidationException(static::class, '@schema', $error);
-        }
-        return $payload;
+        return (object) $data;
     }
 
     public static function hydrate(stdClass|SimpleXMLElement $data): static
@@ -53,48 +39,72 @@ class DTO extends Model
 
     private static function read(stdClass|SimpleXMLElement $data): static
     {
-        if (!isset(self::$types[static::class])) {
-            $fields = [];
-            $rules = self::inspect($fields);
-            /** @var array<string, ?string> $fields */
-            self::$types[static::class] = $fields;
+        /** @var array<class-string, array<string, InputType>> $cache */
+        static $cache = [];
+        if (isset($cache[static::class])) {
+            $types = $cache[static::class];
+            $metadata = self::metadata();
         } else {
-            $rules = self::rules();
+            $types = [];
+            $metadata = self::inspect($types);
+            /** @var array<string, InputType> $types */
+            $cache[static::class] = $types;
         }
 
         $dto = new static();
-        $remaining = $data instanceof SimpleXMLElement ? XmlSerializer::fieldCount($data) : 0;
-        foreach (self::$types[static::class] as $name => $type) {
-            $rule = $rules['fields'][$name] ?? [];
-            $wire = $rule['wire'] ?? $name;
-            if (!\property_exists($data, $wire)) {
+        $xml = $data instanceof SimpleXMLElement;
+        $remaining = $xml ? XmlSerializer::fieldCount($data) : 0;
+        // A selected XML element represents all its siblings with that name.
+        $fields = $xml ? $types + ($metadata['fixed'] ?? []) : (array) $data;
+        foreach ($fields as $wire => $value) {
+            if ($xml) {
+                if (!\property_exists($data, (string) $wire)) {
+                    continue;
+                }
+                /** @var SimpleXMLElement $value */
+                $value = $data->$wire;
+                $remaining -= \count($value);
+            }
+
+            if (!\array_key_exists($wire, $types)) {
+                if (isset($metadata['fixed'][$wire])) {
+                    $literal = $metadata['fixed'][$wire];
+                    if ($value instanceof SimpleXMLElement) {
+                        if (\count($value) !== 1) {
+                            throw new UnexpectedValueException("Repeated field: $wire");
+                        }
+                        $value = XmlSerializer::scalar($value, get_debug_type($literal));
+                    }
+                    if ($value !== $literal) {
+                        throw new ValidationException(static::class, $wire, 'const');
+                    }
+                } elseif (!\property_exists($dto, (string) $wire)) {
+                    // A second key must not overwrite a property bound to a different wire name.
+                    $dto->$wire = $value;
+                }
                 continue;
             }
 
-            $value = $data->$wire;
-            if (isset($rule['requestOnly'])) {
-                if ($value instanceof SimpleXMLElement) {
-                    $remaining -= \count($value);
-                }
+            $type = $types[$wire];
+            if ($type === false) {
                 continue;
             }
-            $result = self::as($value, $type, $rule['resolver'] ?? null);
-            if ($value instanceof SimpleXMLElement) {
-                $count = \count($value);
-                if ($count > 1 && (!$result instanceof TypedArray || $result instanceof TypedMap)) {
-                    throw new UnexpectedValueException("Repeated field: $wire");
-                }
-                $remaining -= $count;
+            $name = $wire;
+            $resolver = null;
+            if (\is_array($type)) {
+                [$name, $type, $resolver] = $type;
+            }
+            $result = $type === null && $resolver === null && !$xml
+                ? $value
+                : self::as($value, $type, $resolver);
+            if ($value instanceof SimpleXMLElement && \count($value) > 1
+                && (!$result instanceof TypedArray || $result instanceof TypedMap)) {
+                throw new UnexpectedValueException("Repeated field: $wire");
             }
             $dto->$name = $result;
         }
         if ($remaining) {
             throw new UnexpectedValueException('Unmapped fields for ' . static::class);
-        }
-        if (isset($rules['extra']) && $data instanceof stdClass) {
-            $extra = $rules['extra'];
-            $unknown = \array_diff_key((array) $data, $extra['declared']);
-            $dto->{$extra['field']} = self::as($unknown, $extra['type'], null);
         }
         return $dto;
     }
@@ -169,7 +179,7 @@ class DTO extends Model
         if (!\array_key_exists($type, $types)) {
             $property = \property_exists($type, 'type') ? new ReflectionProperty($type, 'type') : null;
             $tag = $property?->getAttributes(Discriminator::class)[0] ?? null;
-            $types[$type] = $tag?->newInstance() ?? ($property ? self::typeOf($property) : null);
+            $types[$type] = $property && $tag ? self::bind($property, $tag->newInstance()) : ($property ? self::typeOf($property) : null);
         }
         $itemType = $types[$type];
         if ($itemType instanceof Discriminator) {
@@ -184,9 +194,10 @@ class DTO extends Model
                 return new $type($values);
             }
         } elseif ($wrapper !== null && $itemClass !== null && \is_a($itemClass, self::class, true)) {
-            $rules = $itemClass::rules()['fields'] ?? [];
-            $plain = \property_exists($itemClass, $wrapper) && !isset($rules[$wrapper]['wire']);
-            if ($plain || \in_array($wrapper, \array_column($rules, 'wire'), true)) {
+            $meta = $itemClass::metadata();
+            $fields = $meta['fields'] ?? [];
+            $plain = \property_exists($itemClass, $wrapper) && !isset($fields[$wrapper]['wire']);
+            if ($plain || isset($meta['fixed'][$wrapper]) || \in_array($wrapper, \array_column($fields, 'wire'), true)) {
                 throw new UnexpectedValueException("Ambiguous XML wrapper for $itemClass");
             }
         }

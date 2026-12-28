@@ -68,6 +68,12 @@ UsersApi::update(1, $user);
 
 The GET reads `/v1/users/1`. The update sends `{"display-name":"Ana"}`. You work with a mutable PHP object between calls. The runtime validates the final request, including edits to nested objects, before the transport runs.
 
+**Unreleased.** If the API uses a fixed tag such as `"object":"card"`, declare it once on the DTO. The runtime can [use the tag to select a class](docs/validation.md#fixed-fields-and-unions) and include it in the outgoing payload.
+
+**Unreleased.** Read [new JSON fields](docs/validation.md#extra-response-fields) directly, for example `$payment->settlementAmount->value`. When you reuse a DTO in a request, `payload()` includes those fields. Remove any you want to omit with `unset()`.
+
+Use [`#[Length(max: 10)]`](docs/validation.md#length) on a collection to limit the number of entries when sending a request.
+
 ## Performance
 
 A local HTTP benchmark measured a complete GET, nested edit and POST in **237 µs** on SDK Runtime 4.0.0, compared with **416 µs** on 3.0.0. Both clients were warm, running PHP 8.4 with OPcache. The additional PHP peak was 19.0 KiB and 28.3 KiB respectively. Large buffered documents can cost more memory. [See the measurements and their limits](docs/performance.md).

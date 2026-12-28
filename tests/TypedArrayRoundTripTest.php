@@ -246,7 +246,7 @@ final class TypedArrayRoundTripTest extends TestCase
         self::assertSame([0 => 101, 2 => 103], (array) Contact::hydrate(JsonSerializer::decode($json))->phones);
     }
 
-    public function testParentWithoutRulesKeepsNestedAliasesInBothFormats(): void
+    public function testParentWithoutAttributesKeepsNestedAliasesInBothFormats(): void
     {
         $contact = new Contact();
         $contact->firstName = 'Ana & David';

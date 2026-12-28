@@ -8,7 +8,7 @@ This guide is for authors porting a hand-written integration. Existing generated
 | Named servers, URL variables | Separate connectors, typed UriParams and per-call server or connector selection |
 | DTO factories, hydration helpers and wire tables | Editable public properties, `DTO::hydrate()`, attributes and `payload()` |
 | Map and legacy typed lists | TypedMap, TypedCollection or TypedArray with a native `$type` |
-| Combined schemas and union wrappers | Native types, Discriminator for branch selection, Schema for request constraints |
+| Combined schemas and union wrappers | Native types, `Discriminator` for branch selection and [property attributes](validation.md) for request constraints |
 | Parameter options | Typed parameter classes, repeated names, bracketed objects and explicit CSV names |
 | HTTP response wrappers | Status and media mappings, onResponse, ApiException and raw PSR-7 streams |
 | Guzzle-specific transport options | SDK Client policies or an injected PSR-18 transport |

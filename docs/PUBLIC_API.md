@@ -10,17 +10,17 @@ The 4.x branch targets PHP 8.4 and later. Its API is under development. The snap
 | --- | --- | --- |
 | `SDKRuntime` | `ApiClient`, `Connector` | Use the trait on an SDK base class. Configure its default connector with `connect()`. Resource methods call the protected static `call()` and may select another connector or server. |
 | `SDKRuntime` | `ApiException` | Read the original HTTP response, the decoded error when available and the previous exception. |
-| `SDKRuntime\Models` | `Model`, `DTO`, `Formats`, `ValidationException` | Hydrate a response with `DTO::hydrate()` or `DTO::collection()`. Prepare the current values with `payload()` or `Model::outgoing()`. Inspect a failed request rule using the exception's model, field and rule. |
+| `SDKRuntime\Models` | `Model`, [`DTO`](validation.md#extra-response-fields), `Formats`, `ValidationException` | Hydrate a response with `DTO::hydrate()` or `DTO::collection()`. Prepare the current values with `payload()` or `Model::outgoing()`. Inspect a failed request rule using the exception's model, field and rule. |
 | `SDKRuntime\Request` | `Parameters`, `Headers`, `QueryParams`, `UriParams`, `Cookies` | Extend the concrete parameter class for each location. `Headers::fromResponse()` reads declared headers. Override `CSV` in query and path classes for comma-separated parameters. |
 
 ## Attributes
 
 All runtime attributes live in `SDKRuntime\Attributes`.
 
-- `Wire`, `Discriminator` and `AdditionalProperties` describe external names, [tagged choices](validation.md#tagged-objects-in-a-collection) and an explicit map for additional fields. Discriminator accepts an optional `whenMissing` class and nested selectors.
+- `Wire` maps external names to properties or public DTO constants. `Discriminator` can [infer a mapping](validation.md#fixed-fields-and-unions) from tagged union members. [Explicit maps](validation.md#tagged-objects-in-a-collection) support `whenMissing` and nested selectors.
 - `RequestOnly` and `ResponseOnly` select the direction in which a field travels.
-- `Required`, `NullableField`, `Length`, `Range`, `Items`, `Pattern` and `Format` describe field constraints. `Schema` checks the prepared DTO as a whole.
-- `Rule` marks recognized attributes. A custom property validator implements `Validator` and returns a rule name on failure or `null` on success.
+- `Required`, `NullableField`, `Length`, `Range`, `Pattern` and `Format` describe field constraints. [Length](validation.md#length) counts characters, collection entries or object properties.
+- A custom property validator implements `Validator` and returns a rule name on failure or `null` on success.
 
 The HTTP client, transport policies, media types and typed collections belong to SDK Client and Typed Array. Their APIs are maintained in those packages.
 

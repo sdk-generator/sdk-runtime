@@ -7,6 +7,7 @@ use Attribute;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionMethod;
 use SDKRuntime\Attributes\{Discriminator, Length, NullableField, Range, Required, Validator, Wire};
 use SDKRuntime\Models\{DTO, Model, ValidationException};
 use SDKRuntime\Request\Headers;
@@ -127,7 +128,8 @@ final class AttributesTest extends TestCase
         $before = Lowercase::$instances;
         $message->name = 'ana';
         self::assertSame(['display-name' => 'ana'], (array) $message->payload());
-        self::assertArrayNotHasKey($message::class, (new ReflectionClass(DTO::class))->getStaticPropertyValue('types'));
+        $cache = (new ReflectionMethod(DTO::class, 'read'))->getStaticVariables()['cache'];
+        self::assertArrayNotHasKey($message::class, $cache);
 
         $received = $message::hydrate((object) ['display-name' => 'eva']);
         self::assertSame('eva', $received->name);
@@ -138,7 +140,7 @@ final class AttributesTest extends TestCase
         $received->payload();
     }
 
-    public function testHydrateFirstSharesRulesAndChecksOnlyOnSend(): void
+    public function testHydrateFirstSharesAttributesAndChecksOnlyOnSend(): void
     {
         $template = new class extends DTO {
             #[Wire('some-name'), Lowercase]
@@ -159,7 +161,7 @@ final class AttributesTest extends TestCase
             public static string $ignore = 'static';
         };
         self::assertSame(['name' => 'demo'], (array) $value->payload());
-        $cache = (new ReflectionClass(Model::class))->getStaticPropertyValue('ruleCache');
+        $cache = (new ReflectionClass(Model::class))->getStaticPropertyValue('attributeCache');
         self::assertSame([], $cache[$value::class]);
         self::assertSame('new', $value::hydrate((object) ['name' => 'new'])->name);
     }

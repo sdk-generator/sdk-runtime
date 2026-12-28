@@ -46,18 +46,20 @@ Redirects and retries are opt-in. The example allows five redirects and two retr
 
 ## Data on the wire
 
-`DTO::hydrate()` reads a decoded object or a supported XML element. Public properties use native PHP types. Sending a DTO prepares its current values via `payload()`. The original object remains editable. Use `payload()` explicitly when you need the wire representation outside an operation.
+`DTO::hydrate()` reads a decoded object or a supported XML element. Public properties use native PHP types. Sending a DTO prepares its current values via `payload()`. The original object remains editable. In the unreleased runtime, [extra JSON fields](validation.md#extra-response-fields) become editable properties and travel with the DTO when you send it. Use `payload()` explicitly when you need the wire representation outside an operation.
 
 | Attribute in `SDKRuntime\Attributes` | Effect |
 | --- | --- |
 | `#[Wire('display-name')]` | Maps an external name in both directions. Duplicate names are rejected. |
+| `#[Wire('object')]` on a public DTO constant | Emits a [fixed value](validation.md#fixed-fields-and-unions) that `#[Discriminator('object')]` can use to select a union member. |
 | `#[Required]` | Requires a value when preparing the request. |
 | `#[NullableField]` | Allows explicit null on a nullable DTO field, including a required field. Uninitialized fields are absent. Null request parameters are omitted. |
-| `#[Length(min: 1, max: 80)]`, `#[Range(min: 1)]`, `#[Items(max: 10)]` | Check text length, numeric bounds or collection size. |
+| `#[Length(min: 1, max: 80)]` | Limits the number of characters, collection entries or properties of a `stdClass`. |
+| `#[Range(min: 1)]` | Checks numeric limits. |
 | `#[Format('email')]`, `#[Pattern('^[A-Z]+$')]` | Check a supported format or a regular expression. |
 | `#[Discriminator('kind', ['cat' => Cat::class, 'dog' => Dog::class])]` | Selects a DTO from the incoming discriminator for a union or its collection elements. |
 
-See [request validation](validation.md) for directional fields, extra keys, multiples and JSON Schema.
+See [request validation](validation.md) for directional fields, extra keys, multiples and collection sizes.
 
 Declare the type of a list once. A top-level response can use the same class as a nested property.
 

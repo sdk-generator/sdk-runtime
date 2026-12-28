@@ -21,12 +21,12 @@ class Cookies extends Parameters implements \Stringable
     public function __toString(): string
     {
         /** @var list<string> $pairs write() appends encoded name-value pairs. */
-        $pairs = $this->prepare($this->fields());
+        $pairs = $this->prepare((array) $this);
         return implode('; ', $pairs);
     }
 
     public function getCookieParam(string $key): mixed
     {
-        return $this->fields()[$key] ?? null;
+        return ((array) $this)[$key] ?? null;
     }
 }

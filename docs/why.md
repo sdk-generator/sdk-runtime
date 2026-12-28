@@ -16,7 +16,7 @@ The two SDK bases each use the `ApiClient` trait. Changing billing credentials l
 
 A property such as `$order->customer->email` gives the IDE a declared type and gives the reader a name to follow. A wire alias such as `customer-email` belongs beside the property. The caller can edit a nested field directly. When an operation prepares that object for sending, the runtime applies the wire names and checks the final values, including changes made after hydration.
 
-PHP checks native property types. [Attributes](validation.md) describe additional requirements. DTOs can retain just the fields the integration uses, or preserve unknown keys in a typed map. Object size depends on the fields and collection shape. For a large feed, processing one record at a time can avoid retaining the whole list.
+PHP checks native property types. [Attributes](validation.md) describe additional requirements. In the unreleased runtime, you can read [new JSON fields](validation.md#extra-response-fields) as soon as the API returns them, even before you update your DTO. Object size depends on the fields and collection shape. For a large feed, processing one record at a time can avoid retaining the whole list.
 
 ## What the integrations share
 

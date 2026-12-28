@@ -4,6 +4,6 @@ declare(strict_types=1);
 namespace SDKRuntime\Attributes;
 
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
-final readonly class Required implements Rule
+final readonly class Required
 {
 }

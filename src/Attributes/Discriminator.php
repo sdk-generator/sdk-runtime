@@ -11,13 +11,13 @@ use stdClass;
 use UnexpectedValueException;
 
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
-final readonly class Discriminator implements Rule
+final readonly class Discriminator
 {
     /**
      * @param array<array-key, class-string<DTO>|self> $mapping Use 'true' and 'false' for boolean tags.
      * @param class-string<DTO>|null $whenMissing
      */
-    public function __construct(public string $field, public array $mapping, public ?string $whenMissing = null) {}
+    public function __construct(public string $field, public array $mapping = [], public ?string $whenMissing = null) {}
 
     /** @return class-string<DTO> */
     public function resolve(stdClass|SimpleXMLElement $data): string

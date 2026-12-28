@@ -9,7 +9,7 @@ use SDKClient\Serializers\FormSerializer;
 use SDKRuntime\Models\{Model, ValidationException};
 
 /**
- * @phpstan-import-type Rules from Model
+ * @phpstan-import-type Metadata from Model
  * @phpstan-consistent-constructor
  */
 class Headers extends Parameters implements \Stringable
@@ -20,10 +20,10 @@ class Headers extends Parameters implements \Stringable
         parent::__construct($headers);
     }
 
-    /** @param Rules $rules */
-    protected static function inspectField(\ReflectionProperty $property, array &$rules): void
+    /** @param Metadata $metadata */
+    protected static function inspectField(\ReflectionProperty $property, array &$metadata): void
     {
-        parent::inspectField($property, $rules);
+        parent::inspectField($property, $metadata);
         $type = $property->getType();
         if ($type === null) {
             return;
@@ -37,7 +37,7 @@ class Headers extends Parameters implements \Stringable
             }
             $names[] = $name;
         }
-        $rules['fields'][$property->name]['types'] = $names;
+        $metadata['fields'][$property->name]['types'] = $names;
     }
 
     protected static function key(string $name): string
@@ -51,13 +51,13 @@ class Headers extends Parameters implements \Stringable
      */
     public function toArray(array $defaults = []): array
     {
-        $rules = self::rules();
-        $fields = $this->fields();
-        if ($defaults && $rules) {
-            $fields = self::read($defaults, $rules, $fields);
+        $metadata = self::metadata();
+        $fields = (array) $this;
+        if ($defaults && $metadata) {
+            $fields = self::read($defaults, $metadata, $fields);
         }
         /** @var array<string, string> $headers write() emits one string per header name. */
-        $headers = $this->prepare($fields, $rules);
+        $headers = $this->prepare($fields, $metadata);
         return $headers;
     }
 
@@ -65,27 +65,27 @@ class Headers extends Parameters implements \Stringable
     final public static function fromResponse(ResponseInterface $response): static
     {
         $headers = new static();
-        foreach (self::read($response->getHeaders(), self::rules()) as $field => $value) {
-            $headers->assign((string) $field, $value);
+        foreach (self::read($response->getHeaders(), self::metadata()) as $field => $value) {
+            $headers->$field = $value;
         }
         return $headers;
     }
 
     /**
      * @param array<array-key, string|string[]> $headers
-     * @param Rules $rules
+     * @param Metadata $metadata
      * @param array<array-key, mixed> $fields
      * @return array<array-key, mixed>
      */
-    private static function read(array $headers, array $rules, array $fields = []): array
+    private static function read(array $headers, array $metadata, array $fields = []): array
     {
         $headers = array_change_key_case($headers);
-        foreach ($rules['fields'] ?? [] as $field => $rule) {
+        foreach ($metadata['fields'] ?? [] as $field => $options) {
             if (isset($fields[$field])) {
                 continue;
             }
 
-            $value = $headers[self::key($rule['wire'] ?? $field)] ?? null;
+            $value = $headers[self::key($options['wire'] ?? $field)] ?? null;
             if ($value === null) {
                 continue;
             }
@@ -95,8 +95,8 @@ class Headers extends Parameters implements \Stringable
                 }
                 $value = $value[0];
             }
-            $fields[$field] = isset($rule['types'])
-                ? self::parse($value, $rule['types']) ?? throw new ValidationException(static::class, $field, 'type')
+            $fields[$field] = isset($options['types'])
+                ? self::parse($value, $options['types']) ?? throw new ValidationException(static::class, $field, 'type')
                 : $value;
         }
         return $fields;
@@ -141,9 +141,9 @@ class Headers extends Parameters implements \Stringable
 
     public function getHeader(string $key): ?string
     {
-        $rules = self::rules()['fields'] ?? [];
-        foreach ($this->fields() as $field => $value) {
-            if (!str_starts_with((string) $field, "\0") && strcasecmp($rules[$field]['wire'] ?? (string) $field, $key) === 0) {
+        $fields = self::metadata()['fields'] ?? [];
+        foreach ((array) $this as $field => $value) {
+            if (!str_starts_with((string) $field, "\0") && strcasecmp($fields[$field]['wire'] ?? (string) $field, $key) === 0) {
                 return $value === null ? null : FormSerializer::text($value);
             }
         }

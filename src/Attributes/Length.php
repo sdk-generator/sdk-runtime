@@ -10,18 +10,26 @@ final readonly class Length implements Validator
 
     public function validate(mixed $value): ?string
     {
-        if (!\is_string($value)) {
-            throw new \TypeError('Length expects a string.');
-        }
-        $length = \function_exists('mb_strlen')
-            ? \mb_strlen($value, 'UTF-8')
-            : \preg_match_all('/./us', $value);
-        if ($length === false) {
-            return 'UTF-8';
+        if (\is_string($value)) {
+            $length = \function_exists('mb_strlen')
+                ? \mb_strlen($value, 'UTF-8')
+                : \preg_match_all('/./us', $value);
+            if ($length === false) {
+                return 'UTF-8';
+            }
+            $unit = 'Length';
+        } elseif (\is_countable($value)) {
+            $length = \count($value);
+            $unit = 'Items';
+        } elseif ($value instanceof \stdClass) {
+            $length = \count((array) $value);
+            $unit = 'Properties';
+        } else {
+            throw new \TypeError('Length expects a string, array, Countable or stdClass.');
         }
         if ($length < $this->min) {
-            return 'minLength';
+            return 'min' . $unit;
         }
-        return $length > $this->max ? 'maxLength' : null;
+        return $length > $this->max ? 'max' . $unit : null;
     }
 }

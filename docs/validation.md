@@ -45,9 +45,98 @@ $update->phone = null;
 $payload = $update->payload(); // {"phone":null}
 ```
 
-Omit the assignment and `payload()` reports the missing required field. To keep undeclared JSON keys, use one `#[AdditionalProperties]` property typed as a concrete `TypedMap`. Extra keys cannot overwrite declared wire names.
+Omit the assignment and `payload()` reports the missing required field.
 
-For a cross-field constraint, apply a class-level JSON Schema. To require distinct tags in a list, use `#[Schema('{"properties":{"tags":{"uniqueItems":true}}}')]`. The schema sees the final wire names. Schema format checks are disabled. Put `#[Format('email')]` on the property to check its format. Unknown format names have no effect. See the [attribute reference](PUBLIC_API.md#attributes).
+Use `#[Format('email')]` on a property to check its format. Unknown format names have no effect. See the [attribute reference](PUBLIC_API.md#attributes).
+
+## Length
+
+**Unreleased.** Use the same attribute for text, collections and plain objects.
+
+```php
+use SDKRuntime\Attributes\Length;
+use SDKRuntime\Models\DTO;
+use TypedArray\StringArray;
+
+final class Message extends DTO
+{
+    #[Length(min: 1, max: 80)]
+    public string $subject;
+
+    #[Length(max: 10)]
+    public StringArray $categories;
+
+    #[Length(min: 1)]
+    public \stdClass $metadata;
+}
+```
+
+`Length` counts UTF-8 characters in text, entries in arrays and `Countable` objects, and keys in a `stdClass`. The limit applies to the whole collection. For example, ten equal category names count as ten entries. Enforce uniqueness and cross-field constraints in your integration if the API requires them.
+
+## Extra response fields
+
+**Unreleased.** If the API adds a JSON field, you can read and edit it immediately. `DTO` uses `#[AllowDynamicProperties]`, so each nested DTO keeps its own extra fields as public properties. Declared fields still use their PHP types. An undeclared object keeps its decoded `stdClass` shape.
+
+```php
+use SDKRuntime\Models\DTO;
+
+final class Payment extends DTO
+{
+    public string $id;
+}
+
+$payment = Payment::hydrate((object) [
+    'id' => 'p1',
+    'settlementAmount' => (object) ['value' => '10.00'],
+]);
+
+$payment->settlementAmount->value = '11.00';
+$body = $payment->payload(); // {"id":"p1","settlementAmount":{"value":"11.00"}}
+
+unset($payment->settlementAmount);
+$update = $payment->payload(); // {"id":"p1"}
+```
+
+**Reusing a response sends its extra fields.** If an endpoint accepts only a few fields, build its request DTO from those values. Use `property_exists()` to distinguish an explicit `null` from an absent key.
+
+`#[Wire]` determines the input key. A second key matching the PHP property name cannot overwrite the mapped value. `#[RequestOnly]` and `#[ResponseOnly]` still apply. Use `payload()` for requests because direct `json_encode($payment)` includes public properties without applying these rules.
+
+Use a concrete `TypedMap` for a declared field that contains a dictionary. Unknown JSON keys stay on their parent DTO. XML still rejects unmapped elements.
+
+## Fixed fields and unions
+
+**Unreleased.** Attach `#[Wire]` to a public DTO constant when an API field always has the same string, integer or boolean value. The name in `Wire` is the external key.
+
+```php
+use SDKRuntime\Attributes\{Discriminator, Wire};
+use SDKRuntime\Models\DTO;
+
+final class Card extends DTO
+{
+    #[Wire('object')]
+    public const string OBJECT = 'card';
+}
+
+final class BankAccount extends DTO
+{
+    #[Wire('object')]
+    public const string OBJECT = 'bank_account';
+}
+
+final class Charge extends DTO
+{
+    #[Discriminator('object')]
+    public BankAccount|Card $source;
+}
+
+$charge = Charge::hydrate((object) ['source' => (object) ['object' => 'card']]);
+$charge->source instanceof Card;                    // true
+$charge->payload()->source->object === Card::OBJECT; // true
+```
+
+Direct hydration accepts a partial object that omits a fixed field. A supplied value must match the constant in both type and value. `payload()` always includes the field. Use a property when omission matters. Constants without `#[Wire]` stay out of the payload.
+
+The short discriminator form needs a distinct tag on each DTO in the union. An unknown or missing tag cannot select a class. Use an explicit map when two classes share a tag or the API defines a fallback.
 
 ## Tagged objects in a collection
 
