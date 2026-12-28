@@ -19,7 +19,7 @@ class QueryParams extends Parameters implements \Stringable
     /** @return array<array-key, mixed> */
     public function toArray(): array
     {
-        return $this->prepare($this->fields());
+        return $this->prepare((array) $this);
     }
 
     public function __toString(): string
@@ -29,6 +29,6 @@ class QueryParams extends Parameters implements \Stringable
 
     public function getQueryParam(string $key): mixed
     {
-        return $this->fields()[$key] ?? null;
+        return ((array) $this)[$key] ?? null;
     }
 }

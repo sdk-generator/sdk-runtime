@@ -25,7 +25,7 @@ class UriParams extends Parameters
 
     public static function resolve(string $uri, ?self $params = null): string
     {
-        $values = $params?->prepare($params->fields()) ?? [];
+        $values = $params?->prepare((array) $params) ?? [];
         $resolved = $values ? strtr($uri, $values) : $uri;
         if (str_contains($resolved, '{')) {
             throw new \InvalidArgumentException('Unresolved URI parameter.');
@@ -53,6 +53,6 @@ class UriParams extends Parameters
 
     public function getUriParam(string $key): mixed
     {
-        return $this->fields()[$key] ?? null;
+        return ((array) $this)[$key] ?? null;
     }
 }

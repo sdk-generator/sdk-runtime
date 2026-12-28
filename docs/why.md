@@ -16,13 +16,15 @@ The two SDK bases each use the `ApiClient` trait. Changing billing credentials l
 
 A property such as `$order->customer->email` gives the IDE a declared type and gives the reader a name to follow. A wire alias such as `customer-email` belongs beside the property. The caller can edit a nested field directly. When an operation prepares that object for sending, the runtime applies the wire names and checks the final values, including changes made after hydration.
 
-PHP checks native property types. [Attributes](validation.md) describe additional requirements. DTOs can retain just the fields the integration uses, or preserve unknown keys in a typed map. Object size depends on the fields and collection shape. For a large feed, processing one record at a time can avoid retaining the whole list.
+PHP checks native property types. [Attributes](validation.md) describe additional requirements. In SDK Runtime 5, you can read [new JSON fields](validation.md#extra-response-fields) as soon as the API returns them, even before you update your DTO. Object size depends on the fields and collection shape. For a large feed, processing one record at a time can avoid retaining the whole list.
 
 ## What the integrations share
 
 Composer installs one compatible copy of each common library in the application. SDK Client implements HTTP and formats, Typed Array handles collection types and SDK Runtime maps each operation to PHP values. The same arrangement works for a [hand-written integration](writing-an-sdk-by-hand.md). Generation is optional.
 
 ## What it costs to read and update a record
+
+The measurements below compare versions 4.0.0 and 3.0.0. They predate the changes to payloads in 5.0.0.
 
 The benchmark integration reads a user with a GET, edits three nested fields and sends the result with a POST. The two calls include decoding both responses, selecting the right classes from discriminators and preparing the outgoing JSON.
 

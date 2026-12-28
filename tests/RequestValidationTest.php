@@ -13,7 +13,7 @@ use SDKClient\Authentication\{ApiKey, Bearer};
 use SDKClient\Serializers\JsonSerializer;
 use SDKClient\Transport\Transport;
 use SDKRuntime\{ApiClient, ApiException, Connector};
-use SDKRuntime\Attributes\{Format, Items, Length, NullableField, Pattern, Range, Required, Wire};
+use SDKRuntime\Attributes\{Format, Length, NullableField, Pattern, Range, Required, Wire};
 use SDKRuntime\Models\{DTO, Formats, ValidationException};
 use SDKRuntime\Request\{Cookies, Headers, QueryParams, UriParams};
 use TypedArray\{TypedArray, TypedCollection, TypedMap};
@@ -126,7 +126,7 @@ final class Customer extends DTO
     #[NullableField]
     public ?string $comment = null;
 
-    #[Items(min: 1, max: 2)]
+    #[Length(min: 1, max: 2)]
     public Addresses $addresses;
 }
 
@@ -312,7 +312,12 @@ final class RequestValidationTest extends TestCase
         }
         $uuid = '10a9fc68-f8bd-43d2-b218-0388d962fd59';
         self::assertSame(['cursor'=>$uuid], (new UserQuery(['cursor'=>$uuid]))->toArray());
-        self::assertSame('maxItems', (new Items(max: 2))->validate([1, 2, 3]));
+        $length = new Length(min: 1, max: 2);
+        self::assertSame('maxItems', $length->validate([1, 2, 3]));
+        self::assertSame('minItems', $length->validate(new Addresses()));
+        self::assertSame('minProperties', $length->validate(new \stdClass()));
+        self::assertNull($length->validate((object) ['a' => null]));
+        self::assertSame('maxProperties', $length->validate((object) ['a' => 1, 'b' => 2, 'c' => 3]));
         self::assertNull((new Format('byte'))->validate('YQ=='));
         self::assertSame('format', (new Format('byte'))->validate('YQ!'));
         self::assertSame('format', (new Format('int32'))->validate(2147483648));

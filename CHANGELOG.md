@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.0.0] — 2026-12-28
+
+See the [migration guide](docs/MIGRATING.md) before upgrading a hand-written integration from 4.x.
+
+- Keep [extra JSON fields](docs/validation.md#extra-response-fields) as editable public properties on `DTO`. Requests now include them when you reuse a response. Declared aliases, fixed values and request-only or response-only fields keep their existing rules.
+- Store request parameters directly on the parameter object. Declared properties retain native type checks and aliases.
+- **Breaking change.** Use [`Length`](docs/validation.md#length) for text, collection sizes and plain object property counts. Remove the separate collection size attribute, the marker interface, the catch-all property map and whole-object JSON Schema validation. Review custom constraints, especially uniqueness and dependencies between fields, before upgrading.
+- Include [fixed DTO fields](docs/validation.md#fixed-fields-and-unions) in outgoing payloads and check their values when present during hydration.
+- Allow `Discriminator` to infer a mapping from distinct wire constants on a union of DTOs, including typed collection elements.
+
 ## [4.0.0] — 2026-12-23
 
 **Breaking changes.** SDK Runtime 4 requires PHP 8.4+, cURL, SDK Client 0.2.x and Typed Array 2.x. Existing generated 3.x packages stay on their declared runtime. For hand-written clients, see the [migration guide](docs/MIGRATING.md).

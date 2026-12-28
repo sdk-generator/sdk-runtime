@@ -8,19 +8,19 @@ use SDKRuntime\Attributes\Validator;
 /** @internal Consumes the normalized metadata prepared by Model. */
 final class Validation
 {
-    /** @param array{nullable?: bool, checks?: list<Validator>} $rule */
-    public static function check(mixed $value, array $rule): ?string
+    /** @param array{nullable?: bool, checks?: list<Validator>} $options */
+    public static function check(mixed $value, array $options): ?string
     {
         if ($value === null) {
             // A wire name alone must not change the property's nullability.
-            return ($rule['nullable'] ?? !isset($rule['checks'])) ? null : 'nullable';
+            return ($options['nullable'] ?? !isset($options['checks'])) ? null : 'nullable';
         }
 
         if ($value instanceof \BackedEnum) {
             $value = $value->value;
         }
 
-        foreach ($rule['checks'] ?? [] as $validator) {
+        foreach ($options['checks'] ?? [] as $validator) {
             if (($error = $validator->validate($value)) !== null) {
                 return $error;
             }

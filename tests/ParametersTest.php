@@ -86,7 +86,7 @@ final class ParametersTest extends TestCase
         self::assertSame(4, TypedHeaders::fromResponse(new Response(200, ['amount' => '4']))->amount);
     }
 
-    public function testResponseHeadersReadOnlyDeclaredFieldsAndDeferSendRules(): void
+    public function testResponseHeadersReadOnlyDeclaredFieldsAndDeferValidation(): void
     {
         $response = new Response(200, [
             'X-Minutes' => '0', 'Enabled' => 'true', 'Rate' => '1.5', 'Level' => '1',
@@ -113,8 +113,30 @@ final class ParametersTest extends TestCase
             public ?string $extra = null;
         };
         self::assertSame('abc', $query->extra);
+        self::assertSame(['extra' => 'abc', 'other' => 3], (array) $query);
         self::assertSame(['extra' => 'abc', 'other' => 3], $query->toArray());
         self::assertSame(['extra' => 'abc'], (new QueryParams(['extra' => 'abc']))->toArray());
+    }
+
+    public function testOnlyPublicFieldsAreIncludedInQueryAndHeaders(): void
+    {
+        $query = new class(['q' => 'text']) extends QueryParams {
+            private string $secret = 'omitted';
+
+            public function secret(): string
+            {
+                return $this->secret;
+            }
+        };
+        $headers = new class(['X-Trace' => '1']) extends Headers {
+            protected string $internal = 'omitted';
+        };
+
+        self::assertSame('omitted', $query->secret());
+        self::assertSame(['q' => 'text'], $query->toArray());
+        self::assertNull($query->getQueryParam('secret'));
+        self::assertSame(['X-Trace' => '1'], $headers->toArray());
+        self::assertNull($headers->getHeader('internal'));
     }
 
     public function testPublicExtraKeepsNativeTypeChecks(): void

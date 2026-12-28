@@ -1,4 +1,6 @@
-# HTTP performance
+# HTTP performance in SDK Runtime 4.0.0 and 3.0.0
+
+These measurements predate SDK Runtime 5.0.0.
 
 An application reads a user, edits three nested values and submits the result. With OPcache on and a warm connection, this two-request cycle took **237 µs** on SDK Runtime 4.0.0 and **416 µs** on 3.0.0. A separate service process received and checked the requests over HTTP on the same host. Remote network latency and provider processing time vary by integration.
 

@@ -7,7 +7,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use SDKClient\Response;
 use SDKClient\Serializers\FormSerializer;
-use SDKRuntime\Attributes\{AdditionalProperties, Discriminator, Range, RequestOnly, Required, ResponseOnly, Schema, Wire};
+use SDKRuntime\Attributes\{Discriminator, Length, Range, RequestOnly, Required, ResponseOnly, Wire};
 use SDKRuntime\Models\{DTO, ValidationException};
 use SDKRuntime\ResponseDecoder;
 use TypedArray\{IntegerArray, TypedCollection, TypedMap};
@@ -59,19 +59,20 @@ enum Clear: string
     case Value = '';
 }
 
-#[Schema('{"required":["active-ids"],"properties":{"active-ids":{"uniqueItems":true},"id":false}}')]
 final class Selection extends DTO
 {
     #[ResponseOnly]
     public int $id;
 
-    #[Wire('active-ids')]
+    #[Required, Wire('active-ids'), Length(max: 2)]
     public IntegerArray $ids;
 }
 
 final class ModelContractTest extends TestCase
 {
-    public function testReadOnlyFieldsAreNeverRequiredOnSendAndResponseCannotFillWriteOnly(): void
+    #[TestWith(['server-id', 7])]
+    #[TestWith(['new-password', 'shadow'])]
+    public function testReadOnlyFieldsAreNeverRequiredOnSendAndResponseCannotFillWriteOnly(string $wire, int|string $value): void
     {
         $template = new class extends DTO {
             #[ResponseOnly, Required, Wire('server-id')]
@@ -80,11 +81,12 @@ final class ModelContractTest extends TestCase
             public string $password;
         };
 
-        $account = $template::hydrate((object) ['server-id' => 1, 'new-password' => 'hidden', 'unknown' => 'ignored']);
+        $account = $template::hydrate((object) ['server-id' => 1, 'new-password' => 'hidden', 'password' => 'shadow', 'unknown' => 'extra']);
         self::assertSame(1, $account->id);
         self::assertFalse(isset($account->password));
+        $account->$wire = $value;
         $account->password = 'changed';
-        self::assertSame(['new-password' => 'changed'], (array) $account->payload());
+        self::assertEquals((object) ['new-password' => 'changed', 'unknown' => 'extra'], $account->payload());
         unset($account->id, $account->password);
         $this->expectExceptionMessage('password failed required validation');
         $this->expectException(ValidationException::class);
@@ -178,36 +180,37 @@ final class ModelContractTest extends TestCase
         self::assertSame('metadata=', FormSerializer::serialize($body->payload()));
     }
 
-    public function testAdditionalKeysAreOptInTypedAndCannotShadowDeclaredWireNames(): void
+    public function testDeclaredMapAndDynamicFieldsPreserveTheirKeys(): void
     {
         $template = new class extends DTO {
             #[ResponseOnly, Wire('server-id')]
             public int $id;
 
-            #[AdditionalProperties]
             public CustomerMap $others;
         };
 
         $ref = (object) ['customer-id' => 'c1'];
-        $dto = $template::hydrate((object) ['server-id' => 1, 'id' => $ref, 'others' => $ref]);
+        $map = (object) ['id' => $ref, 'others' => $ref, '0' => $ref];
+        $dto = $template::hydrate((object) ['server-id' => 1, 'id' => $ref, 'others' => $map, 'new' => $map]);
         self::assertSame(1, $dto->id);
         self::assertInstanceOf(CustomerRef::class, $dto->others['id']);
-        self::assertEquals((object) ['id' => $ref, 'others' => $ref], $dto->payload());
+        self::assertEquals((object) ['others' => $map, 'new' => $map], $dto->payload());
         $dto->others['others']->id = 'c2';
-        self::assertSame('c2', ((array) $dto->payload())['others']->{'customer-id'});
-        $dto->others['server-id'] = $dto->others['id'];
-        $this->expectException(ValidationException::class);
-        $dto->payload();
+        $updated = (array) $dto->payload();
+        self::assertSame('c2', $updated['others']->others->{'customer-id'});
+        self::assertSame('c1', $updated['new']->others->{'customer-id'});
     }
 
-    public function testSchemaChecksTheFinalWireObjectOnlyWhenSending(): void
+    public function testLengthChecksTheEditedCollectionOnlyWhenSending(): void
     {
-        $selection = Selection::hydrate((object) ['id' => 3, 'active-ids' => [1, 1]]);
+        $selection = Selection::hydrate((object) ['id' => 3, 'active-ids' => [1, 1, 1]]);
         self::assertSame(3, $selection->id);
+        unset($selection->ids[2]);
         $selection->ids[0] = 2;
         self::assertSame(['active-ids' => [2, 1]], (array) $selection->payload());
         $selection->ids[] = 2;
         $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('ids failed maxItems validation');
         $selection->payload();
     }
 

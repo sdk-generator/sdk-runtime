@@ -11,53 +11,41 @@ final class SDKRuntime\ApiException extends UnexpectedValueException implements 
     property public readonly Psr\Http\Message\ResponseInterface $response
     property public readonly mixed $error
 
-final readonly class SDKRuntime\Attributes\AdditionalProperties implements SDKRuntime\Attributes\Rule
-
-final readonly class SDKRuntime\Attributes\Discriminator implements SDKRuntime\Attributes\Rule
-    method public __construct(string $field, array $mapping, ?string $whenMissing = NULL)
+final readonly class SDKRuntime\Attributes\Discriminator
+    method public __construct(string $field, array $mapping = [], ?string $whenMissing = NULL)
     method public resolve(stdClass|SimpleXMLElement $data): string
     property public readonly ?string $whenMissing
     property public readonly array $mapping
     property public readonly string $field
 
-final readonly class SDKRuntime\Attributes\Format implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+final readonly class SDKRuntime\Attributes\Format implements SDKRuntime\Attributes\Validator
     method public __construct(SDKRuntime\Models\Formats|string $format)
     method public validate(mixed $value): ?string
 
-final readonly class SDKRuntime\Attributes\Items implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+final readonly class SDKRuntime\Attributes\Length implements SDKRuntime\Attributes\Validator
     method public __construct(int $min = 0, int $max = PHP_INT_MAX)
     method public validate(mixed $value): ?string
 
-final readonly class SDKRuntime\Attributes\Length implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
-    method public __construct(int $min = 0, int $max = PHP_INT_MAX)
-    method public validate(mixed $value): ?string
+final readonly class SDKRuntime\Attributes\NullableField
 
-final readonly class SDKRuntime\Attributes\NullableField implements SDKRuntime\Attributes\Rule
-
-final readonly class SDKRuntime\Attributes\Pattern implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+final readonly class SDKRuntime\Attributes\Pattern implements SDKRuntime\Attributes\Validator
     method public __construct(string $value)
     method public validate(mixed $value): ?string
 
-final readonly class SDKRuntime\Attributes\Range implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
+final readonly class SDKRuntime\Attributes\Range implements SDKRuntime\Attributes\Validator
     method public __construct(int|float $min = -INF, int|float $max = INF, int|float|null $multipleOf = NULL)
     method public validate(mixed $value): ?string
 
-final readonly class SDKRuntime\Attributes\RequestOnly implements SDKRuntime\Attributes\Rule
+final readonly class SDKRuntime\Attributes\RequestOnly
 
-final readonly class SDKRuntime\Attributes\Required implements SDKRuntime\Attributes\Rule
+final readonly class SDKRuntime\Attributes\Required
 
-final readonly class SDKRuntime\Attributes\ResponseOnly implements SDKRuntime\Attributes\Rule
+final readonly class SDKRuntime\Attributes\ResponseOnly
 
-interface SDKRuntime\Attributes\Rule
-
-final readonly class SDKRuntime\Attributes\Schema implements SDKRuntime\Attributes\Rule, SDKRuntime\Attributes\Validator
-    method public __construct(string $json)
+interface SDKRuntime\Attributes\Validator
     method public validate(mixed $value): ?string
 
-interface SDKRuntime\Attributes\Validator extends SDKRuntime\Attributes\Rule
-    method public validate(mixed $value): ?string
-
-final readonly class SDKRuntime\Attributes\Wire implements SDKRuntime\Attributes\Rule
+final readonly class SDKRuntime\Attributes\Wire
     method public __construct(string $value)
     property public readonly string $value
 

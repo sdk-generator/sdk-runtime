@@ -3,27 +3,32 @@ declare(strict_types=1);
 
 namespace SDKRuntime\Models;
 
-use ReflectionAttribute;
+use AllowDynamicProperties;
 use ReflectionClass;
+use ReflectionClassConstant;
 use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionUnionType;
-use SDKRuntime\Attributes\{AdditionalProperties, Discriminator, NullableField, RequestOnly, Required, ResponseOnly, Rule, Schema, Validator, Wire};
+use SDKRuntime\Attributes\{Discriminator, NullableField, RequestOnly, Required, ResponseOnly, Validator, Wire};
 use TypedArray\{TypedCollection, TypedMap};
 
 /**
- * @phpstan-type FieldRule array{wire?: string, types?: list<string>, nullable?: bool, checks?: list<Validator>, resolver?: Discriminator, requestOnly?: true, responseOnly?: true}
- * @phpstan-type Rules array{
+ * Index inputs by wire name. False skips a request-only field. Only aliases
+ * and discriminators need a tuple of property name, type and resolver.
+ *
+ * @phpstan-type InputType string|null|array{string, ?string, ?Discriminator}|false
+ * @phpstan-type Field array{wire?: string, types?: list<string>, nullable?: bool, checks?: list<Validator>, resolver?: Discriminator, requestOnly?: true, responseOnly?: true}
+ * @phpstan-type Metadata array{
  *     required?: array<string, true>,
- *     extra?: array{field: string, type: class-string<TypedMap>, declared: array<array-key, true>},
- *     schema?: Schema,
- *     fields?: array<string, FieldRule>
+ *     fixed?: array<array-key, string|int|bool>,
+ *     fields?: array<string, Field>
  * }
  */
+#[AllowDynamicProperties]
 abstract class Model
 {
-    /** @var array<class-string, Rules> */
-    private static array $ruleCache = [];
+    /** @var array<class-string, Metadata> */
+    private static array $attributeCache = [];
 
     protected const bool OMIT_NULL = false;
 
@@ -31,14 +36,14 @@ abstract class Model
      * Validate the final values and apply aliases in the same pass.
      *
      * @param array<array-key, mixed> $fields
-     * @param Rules|null $rules
+     * @param Metadata|null $metadata
      * @return array<array-key, mixed>
      */
-    final protected function prepare(array $fields, ?array $rules = null): array
+    final protected function prepare(array $fields, ?array $metadata = null): array
     {
-        $rules ??= self::rules();
-        $required = $rules['required'] ?? [];
-        $data = $rules || static::OMIT_NULL ? [] : $fields;
+        $metadata ??= self::metadata();
+        $required = $metadata['required'] ?? [];
+        $data = $metadata || static::OMIT_NULL ? [] : $fields;
 
         foreach ($fields as $field => $value) {
             // Casting an object to an array prefixes private and protected keys with NUL.
@@ -47,23 +52,23 @@ abstract class Model
                 continue;
             }
 
-            if (!$rules && !static::OMIT_NULL && !\is_object($value) && !\is_array($value)) {
+            if (!$metadata && !static::OMIT_NULL && !\is_object($value) && !\is_array($value)) {
                 continue;
             }
 
-            $rule = $rules['fields'][$field] ?? [];
-            if (isset($rule['responseOnly']) || ($value === null && static::OMIT_NULL)) {
+            $options = $metadata['fields'][$field] ?? [];
+            if (isset($options['responseOnly']) || ($value === null && static::OMIT_NULL)) {
                 continue;
             }
 
             if (isset($required[$field])) {
                 unset($required[$field]);
             }
-            if (($value === null || isset($rule['checks'])) && ($error = Validation::check($value, $rule)) !== null) {
+            if (($value === null || isset($options['checks'])) && ($error = Validation::check($value, $options)) !== null) {
                 throw new ValidationException(static::class, $field, $error);
             }
 
-            static::write($data, (string) ($rule['wire'] ?? $field), $value);
+            static::write($data, (string) ($options['wire'] ?? $field), $value);
         }
 
         if ($required) {
@@ -112,94 +117,105 @@ abstract class Model
             : $items;
     }
 
-    /** @return Rules */
-    final protected static function rules(): array
+    /** @return Metadata */
+    final protected static function metadata(): array
     {
-        return self::$ruleCache[static::class] ?? self::inspect();
+        return self::$attributeCache[static::class] ?? self::inspect();
     }
 
     /**
-     * Only hydration requests a type map. Discover rules in the same pass on first use.
+     * Only hydration requests a type map. Read attributes in the same pass on first use.
      *
-     * @param array<string, string|null>|null $types
-     * @return Rules
+     * @param array<string, InputType>|null $types
+     * @return Metadata
      */
     final protected static function inspect(?array &$types = null): array
     {
-        $readRules = !isset(self::$ruleCache[static::class]);
-        /** @var Rules $rules */
-        $rules = self::$ruleCache[static::class] ?? [];
+        $seen = [];
+        $readAttributes = !isset(self::$attributeCache[static::class]);
+        /** @var Metadata $metadata */
+        $metadata = self::$attributeCache[static::class] ?? [];
         $model = new ReflectionClass(static::class);
-        if ($readRules && ($schema = $model->getAttributes(Schema::class)[0] ?? null)) {
-            if (!$model->isSubclassOf(DTO::class)) {
-                throw new \LogicException('Schema validates a DTO payload.');
-            }
-            $rules['schema'] = $schema->newInstance();
-        }
         foreach ($model->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->isStatic()) {
                 continue;
             }
 
             $name = $property->name;
-            if ($readRules) {
-                static::inspectField($property, $rules);
+            if ($readAttributes) {
+                static::inspectField($property, $metadata);
             }
-            if (($rules['extra']['field'] ?? null) === $name) {
-                if (isset($rules['fields'][$name])) {
-                    throw new \LogicException('Declare additional properties on a dedicated typed map.');
+            $wire = static::key($metadata['fields'][$name]['wire'] ?? $name);
+            if ($readAttributes) {
+                self::reserveWire($seen, $wire);
+                if ($wire !== $name && $model->isSubclassOf(DTO::class) && !$model->hasProperty($wire)) {
+                    // Only the declared property can supply this wire key on send.
+                    $metadata['fields'][$wire]['responseOnly'] = true;
                 }
-                continue;
-            }
-            if ($readRules) {
-                $wire = static::key($rules['fields'][$name]['wire'] ?? $name);
-                if (isset($seen[$wire])) {
-                    throw new \UnexpectedValueException("Duplicate wire name: $wire");
-                }
-                $seen[$wire] = true;
             }
 
             if ($types !== null) {
-                $types[$name] = self::typeOf($property);
+                $resolver = $metadata['fields'][$name]['resolver'] ?? null;
+                if ($resolver !== null && !$resolver->mapping) {
+                    $resolver = self::bind($property, $resolver);
+                    $metadata['fields'][$name]['resolver'] = $resolver;
+                    $type = null;
+                } else {
+                    $type = self::typeOf($property);
+                }
+                $types[$wire] = match (true) {
+                    isset($metadata['fields'][$name]['requestOnly']) => false,
+                    $name !== $wire || $resolver !== null => [$name, $type, $resolver],
+                    default => $type,
+                };
             }
         }
-        if ($readRules && isset($rules['extra'])) {
-            $rules['extra']['declared'] = $seen ?? [];
+        if ($readAttributes && $model->isSubclassOf(DTO::class)) {
+            foreach ($model->getReflectionConstants(ReflectionClassConstant::IS_PUBLIC) as $constant) {
+                $binding = ($constant->getAttributes(Wire::class)[0] ?? null)?->newInstance();
+                if ($binding === null) {
+                    continue;
+                }
+                $wire = $binding->value;
+                $value = $constant->getValue();
+                if (!is_string($value) && !is_int($value) && !is_bool($value)) {
+                    throw new \UnexpectedValueException("Invalid wire constant: $wire");
+                }
+                self::reserveWire($seen, $wire);
+                $metadata['fixed'][$wire] = $value;
+            }
         }
-        return self::$ruleCache[static::class] ??= $rules;
+        return self::$attributeCache[static::class] = $metadata;
     }
 
-    /** @param Rules $rules */
-    protected static function inspectField(ReflectionProperty $property, array &$rules): void
+    /** @param Metadata $metadata */
+    protected static function inspectField(ReflectionProperty $property, array &$metadata): void
     {
         $name = $property->name;
-        foreach ($property->getAttributes(Rule::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            $rule = $attribute->newInstance();
-            if ($rule instanceof Validator) {
-                $rules['fields'][$name]['checks'][] = $rule;
-            } elseif ($rule instanceof Required) {
-                $rules['required'][$name] = true;
-                $rules['fields'][$name]['nullable'] ??= false;
-            } elseif ($rule instanceof Wire) {
-                $rules['fields'][$name]['wire'] = $rule->value;
-            } elseif ($rule instanceof Discriminator) {
-                $rules['fields'][$name]['resolver'] = $rule;
-            } elseif ($rule instanceof NullableField) {
-                $rules['fields'][$name]['nullable'] = true;
-            } elseif ($rule instanceof RequestOnly) {
-                $rules['fields'][$name]['requestOnly'] = true;
-            } elseif ($rule instanceof ResponseOnly) {
-                $rules['fields'][$name]['responseOnly'] = true;
-            } elseif ($rule instanceof AdditionalProperties) {
-                $type = self::typeOf($property);
-                if (isset($rules['extra']) || !$type || !\is_a($type, TypedMap::class, true) || !\is_a(static::class, DTO::class, true)) {
-                    throw new \LogicException('Declare additional properties on a single typed map.');
-                }
-                $rules['extra'] = ['field' => $name, 'type' => $type, 'declared' => []];
+        foreach ($property->getAttributes() as $attribute) {
+            $class = $attribute->getName();
+            if ($class === Required::class) {
+                $metadata['required'][$name] = true;
+                $metadata['fields'][$name]['nullable'] ??= false;
+            } elseif ($class === Wire::class) {
+                /** @var \ReflectionAttribute<Wire> $attribute */
+                $metadata['fields'][$name]['wire'] = $attribute->newInstance()->value;
+            } elseif ($class === Discriminator::class) {
+                /** @var \ReflectionAttribute<Discriminator> $attribute */
+                $metadata['fields'][$name]['resolver'] = $attribute->newInstance();
+            } elseif ($class === NullableField::class) {
+                $metadata['fields'][$name]['nullable'] = true;
+            } elseif ($class === RequestOnly::class) {
+                $metadata['fields'][$name]['requestOnly'] = true;
+            } elseif ($class === ResponseOnly::class) {
+                $metadata['fields'][$name]['responseOnly'] = true;
+            } elseif (\is_a($class, Validator::class, true)) {
+                /** @var \ReflectionAttribute<Validator> $attribute */
+                $metadata['fields'][$name]['checks'][] = $attribute->newInstance();
             }
         }
-        if (isset($rules['fields'][$name]['responseOnly'])) {
-            unset($rules['required'][$name]);
+        if (isset($metadata['fields'][$name]['responseOnly'])) {
+            unset($metadata['required'][$name]);
         }
     }
 
@@ -208,10 +224,48 @@ abstract class Model
         return $name;
     }
 
-    // Assign in the base scope so a parameter may share a name with private storage.
-    final protected function assign(string $field, mixed $value): void
+    /** @param array<array-key, true> $seen */
+    private static function reserveWire(array &$seen, string $wire): void
     {
-        $this->$field = $value;
+        if (isset($seen[$wire])) {
+            throw new \UnexpectedValueException("Duplicate wire name: $wire");
+        }
+        $seen[$wire] = true;
+    }
+
+    /** Compile an attribute once, from the union that owns it. */
+    final protected static function bind(ReflectionProperty $property, Discriminator $resolver): Discriminator
+    {
+        if ($resolver->mapping) {
+            return $resolver;
+        }
+        $type = $property->getType();
+        if (!$type instanceof ReflectionUnionType) {
+            throw new \UnexpectedValueException("Expected a DTO union for $property->name");
+        }
+        $mapping = $booleanAliases = [];
+        foreach ($type->getTypes() as $part) {
+            if (!$part instanceof ReflectionNamedType || $part->isBuiltin()) {
+                continue;
+            }
+            $class = $part->getName();
+            if (!is_subclass_of($class, DTO::class)) {
+                throw new \UnexpectedValueException("Expected a DTO in $property->name");
+            }
+            $tag = $class::metadata()['fixed'][$resolver->field] ?? throw new \UnexpectedValueException(
+                "Missing wire constant $resolver->field on $class"
+            );
+            // XML encodes boolean fields as 1 or 0.
+            if (is_bool($tag)) {
+                $booleanAliases[(int) $tag] = $class;
+                $tag = $tag ? 'true' : 'false';
+            }
+            if (isset($mapping[$tag])) {
+                throw new \UnexpectedValueException("Ambiguous discriminator: $resolver->field");
+            }
+            $mapping[$tag] = $class;
+        }
+        return new Discriminator($resolver->field, $mapping + $booleanAliases, $resolver->whenMissing);
     }
 
     protected const array SCALARS = ['int', 'float', 'bool'];
