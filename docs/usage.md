@@ -1,4 +1,4 @@
-# Working with SDK Runtime 4
+# Working with SDK Runtime 5
 
 [Quick start](../README.md) · [Guides](README.md) · [Changes](../CHANGELOG.md)
 
@@ -46,7 +46,7 @@ Redirects and retries are opt-in. The example allows five redirects and two retr
 
 ## Data on the wire
 
-`DTO::hydrate()` reads a decoded object or a supported XML element. Public properties use native PHP types. Sending a DTO prepares its current values via `payload()`. The original object remains editable. In the unreleased runtime, [extra JSON fields](validation.md#extra-response-fields) become editable properties and travel with the DTO when you send it. Use `payload()` explicitly when you need the wire representation outside an operation.
+`DTO::hydrate()` reads a decoded object or a supported XML element. Public properties use native PHP types. Sending a DTO prepares its current values via `payload()`. The original object remains editable. In SDK Runtime 5, [extra JSON fields](validation.md#extra-response-fields) become editable properties and travel with the DTO when you send it. Use `payload()` explicitly when you need the wire representation outside an operation.
 
 | Attribute in `SDKRuntime\Attributes` | Effect |
 | --- | --- |
@@ -102,6 +102,8 @@ Use `onResponse` to read the final PSR-7 headers before decoding, for example `P
 - `SDKRuntime\ApiException` carries the response for an unexpected status or invalid body. With `http_errors: true`, mapped HTTP errors also throw and expose the typed error through `$e->error`. Use `$e->logContext()` for a class and code summary.
 - Transport failures come from SDK Client. A network failure has no HTTP status to map.
 
-## Migrating from 3.x
+## Migrating from 4.x or 3.x
 
-Check the [migration guide](MIGRATING.md) for changes to authentication and parameter styles. Move imports from `SDKGenerator\Runtime` to `SDKRuntime`. Replace the old configuration and operation helpers with a connector and resource calls as shown in the [quick start](../README.md). Replace collection declarations using `$expected_type` with a native `$type`. Keep generated 3.x SDKs on their declared runtime. Use a package built for 4.x when switching to the new API.
+For 4.x, review how [extra response fields](validation.md#extra-response-fields) enter a subsequent request and move collection limits to [Length](validation.md#length).
+
+Check the [migration guide](MIGRATING.md) for changes to authentication and parameter styles. Move imports from `SDKGenerator\Runtime` to `SDKRuntime`. Replace the old configuration and operation helpers with a connector and resource calls as shown in the [quick start](../README.md). Replace collection declarations using `$expected_type` with a native `$type`. Keep generated 3.x SDKs on their declared runtime. Choose an SDK built for 5.x when upgrading.

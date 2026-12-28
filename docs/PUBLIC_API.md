@@ -1,8 +1,8 @@
-# SDK Runtime 4 public API
+# SDK Runtime 5 public API
 
 [Quick start](../README.md) · [Usage and migration](usage.md)
 
-The 4.x branch targets PHP 8.4 and later. Its API is under development. The snapshot records the current contract so that changes are visible during review. SDKs built against 3.x need a separate migration.
+SDK Runtime 5 requires PHP 8.4 or later. See [migration from 4.x or 3.x](MIGRATING.md) for changes to request validation and extra fields.
 
 ## Entry points
 

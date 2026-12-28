@@ -51,7 +51,7 @@ Use `#[Format('email')]` on a property to check its format. Unknown format names
 
 ## Length
 
-**Unreleased.** Use the same attribute for text, collections and plain objects.
+Use the same attribute for text, collections and plain objects.
 
 ```php
 use SDKRuntime\Attributes\Length;
@@ -75,7 +75,7 @@ final class Message extends DTO
 
 ## Extra response fields
 
-**Unreleased.** If the API adds a JSON field, you can read and edit it immediately. `DTO` uses `#[AllowDynamicProperties]`, so each nested DTO keeps its own extra fields as public properties. Declared fields still use their PHP types. An undeclared object keeps its decoded `stdClass` shape.
+If the API adds a JSON field, you can read and edit it immediately. `DTO` uses `#[AllowDynamicProperties]`, so each nested DTO keeps its own extra fields as public properties. Declared fields still use their PHP types. An undeclared object keeps its decoded `stdClass` shape.
 
 ```php
 use SDKRuntime\Models\DTO;
@@ -105,7 +105,7 @@ Use a concrete `TypedMap` for a declared field that contains a dictionary. Unkno
 
 ## Fixed fields and unions
 
-**Unreleased.** Attach `#[Wire]` to a public DTO constant when an API field always has the same string, integer or boolean value. The name in `Wire` is the external key.
+Attach `#[Wire]` to a public DTO constant when an API field always has the same string, integer or boolean value. The name in `Wire` is the external key.
 
 ```php
 use SDKRuntime\Attributes\{Discriminator, Wire};

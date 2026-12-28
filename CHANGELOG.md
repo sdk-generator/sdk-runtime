@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [5.0.0] — 2026-12-28
+
+See the [migration guide](docs/MIGRATING.md) before upgrading a hand-written integration from 4.x.
 
 - Keep [extra JSON fields](docs/validation.md#extra-response-fields) as editable public properties on `DTO`. Requests now include them when you reuse a response. Declared aliases, fixed values and request-only or response-only fields keep their existing rules.
 - Store request parameters directly on the parameter object. Declared properties retain native type checks and aliases.

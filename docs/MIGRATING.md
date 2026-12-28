@@ -1,8 +1,33 @@
-# Migrating a 3.x SDK to 4.x
+# Migrating to SDK Runtime 5
 
-This guide is for authors porting a hand-written integration. Existing generated SDKs stay on [3.x](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0/docs). The next generator will produce separate SDKs targeting the 4.x API directly.
+For an installed SDK, upgrade the SDK package and let Composer select its runtime. For hand-written integrations, require `sdk-generator/sdk-runtime:^5.0` and review what each operation sends.
 
-| In 3.x | In 4.x |
+## From 4.x
+
+- Extra keys now become public DTO properties. When sending a response back, remove fields the destination must not receive or construct a separate request DTO with only the allowed fields. Remove the old `AdditionalProperties` map. Explicit typed dictionaries still use `TypedMap`.
+- Replace `#[Items(max: 10)]` with `#[Length(max: 10)]`. Check uniqueness and cross-field dependencies in your integration. The whole-object `Schema` attribute and the `Rule` marker have been removed. Custom property validators implement `Validator`.
+- Keep existing explicit discriminator mappings or declare a [fixed wire field](validation.md#fixed-fields-and-unions) on each union member with a distinct value.
+- Check parameter assignments against the declared PHP types. Parameters now live directly on the object.
+
+```php
+use SDKRuntime\Models\DTO;
+
+final class Contact extends DTO
+{
+    public string $name;
+}
+
+$contact = Contact::hydrate((object) ['name' => 'Ana', 'internalId' => 42]);
+$contact->name = 'Anna';
+unset($contact->internalId);
+$body = $contact->payload(); // {"name":"Anna"}
+```
+
+## From 3.x
+
+The client design introduced in [4.0.0](https://github.com/sdk-generator/sdk-runtime/tree/v4.0.0/docs) also applies to 5.x.
+
+| In 3.x | In 5.x |
 | --- | --- |
 | `SDKGenerator\Runtime` base client, Configuration, Operation | `SDKRuntime\ApiClient` trait on one base per SDK, a Connector and protected static `call()` |
 | Named servers, URL variables | Separate connectors, typed UriParams and per-call server or connector selection |

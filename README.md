@@ -6,14 +6,14 @@ Build PHP integrations around the parts that make each API different. Define the
 
 Each integration can have its own servers, credentials and retry settings. An order service and a billing service can run side by side in the same process. Your application can also select a different account for one call without changing the default connection.
 
-> SDK Runtime 4 uses a new API. Existing SDKs built for 3.x should keep their current dependencies. See the [3.0.0 documentation](https://github.com/sdk-generator/sdk-runtime/tree/v3.0.0) for the earlier API.
+> SDK Runtime 5 keeps extra response fields when you send a DTO back to the API. Review [the migration guide](docs/MIGRATING.md) before upgrading. Existing SDKs should keep their declared runtime version.
 
 [Why SDK Runtime](docs/why.md) · [Guides](docs/README.md) · [Migration](docs/MIGRATING.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
 
 ## Install
 
 ```sh
-composer require "sdk-generator/sdk-runtime:^4.0"
+composer require "sdk-generator/sdk-runtime:^5.0"
 ```
 
 You need PHP 8.4 or later and `ext-curl`. Composer installs [SDK Client](https://packagist.org/packages/sdk-generator/sdk-client) and [Typed Array](https://packagist.org/packages/sdk-generator/typed-array). Enable `ext-simplexml` for XML objects or install `symfony/yaml` for YAML. See [supported formats](docs/FORMATS.md).
@@ -68,15 +68,15 @@ UsersApi::update(1, $user);
 
 The GET reads `/v1/users/1`. The update sends `{"display-name":"Ana"}`. You work with a mutable PHP object between calls. The runtime validates the final request, including edits to nested objects, before the transport runs.
 
-**Unreleased.** If the API uses a fixed tag such as `"object":"card"`, declare it once on the DTO. The runtime can [use the tag to select a class](docs/validation.md#fixed-fields-and-unions) and include it in the outgoing payload.
+If the API uses a fixed tag such as `"object":"card"`, declare it once on the DTO. The runtime can [use the tag to select a class](docs/validation.md#fixed-fields-and-unions) and include it in the outgoing payload.
 
-**Unreleased.** Read [new JSON fields](docs/validation.md#extra-response-fields) directly, for example `$payment->settlementAmount->value`. When you reuse a DTO in a request, `payload()` includes those fields. Remove any you want to omit with `unset()`.
+Read [new JSON fields](docs/validation.md#extra-response-fields) directly, for example `$payment->settlementAmount->value`. When you reuse a DTO in a request, `payload()` includes those fields. Remove any you want to omit with `unset()`.
 
 Use [`#[Length(max: 10)]`](docs/validation.md#length) on a collection to limit the number of entries when sending a request.
 
 ## Performance
 
-A local HTTP benchmark measured a complete GET, nested edit and POST in **237 µs** on SDK Runtime 4.0.0, compared with **416 µs** on 3.0.0. Both clients were warm, running PHP 8.4 with OPcache. The additional PHP peak was 19.0 KiB and 28.3 KiB respectively. Large buffered documents can cost more memory. [See the measurements and their limits](docs/performance.md).
+The [historical benchmark](docs/performance.md) covers 4.0.0 and 3.0.0. It measured a complete GET, nested edit and POST in **237 µs** on SDK Runtime 4.0.0, compared with **416 µs** on 3.0.0. Both clients were warm, running PHP 8.4 with OPcache. The additional PHP peak was 19.0 KiB and 28.3 KiB respectively. Large buffered documents can cost more memory.
 
 ## Dependencies
 
